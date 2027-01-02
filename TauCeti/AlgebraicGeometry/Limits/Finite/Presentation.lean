@@ -48,6 +48,9 @@ property hold for the same lift.
   member.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from`:
   the same for a scheme locally of finite presentation over `Spec ℤ`.
+* `CategoryTheory.Limits.IsLimit.exists_section_pullback_snd_of_isPullback`: a section of the base
+  change to the limit of a scheme locally of finite presentation over a member is the base change
+  of a section over a later member.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_overPullback`: the same for the base change functors
@@ -163,6 +166,28 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from (i : 
     (pullback.snd (terminal.from X) (terminal.from (D.obj i)))
     (pullback.lift a (c.π.app i) (terminal.hom_ext _ _)) (pullback.lift_snd _ _ _)
   exact ⟨j, t, b ≫ pullback.fst _ _, by rw [← Category.assoc, hb, pullback.lift_fst]⟩
+
+include hc in
+/-- **Descent of a section.** Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine
+transition maps, and let `g` exhibit `f : X ⟶ S` as the base change of `p : Y ⟶ Dᵢ`, locally of
+finite presentation over a quasi-compact quasi-separated member `Dᵢ`. Every section `σ` of `f` is,
+for some `t : j ⟶ i`, the base change of a section `τ` of the base change of `p` to `Dⱼ`. -/
+theorem exists_section_pullback_snd_of_isPullback {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {X Y : Scheme.{u}} {f : X ⟶ c.pt} {p : Y ⟶ D.obj i}
+    [LocallyOfFinitePresentation p] {g : X ⟶ Y} (H : IsPullback g f p (c.π.app i))
+    {σ : c.pt ⟶ X} (hσ : σ ≫ f = 𝟙 _) :
+    ∃ (j : I) (t : j ⟶ i) (g' : X ⟶ pullback p (D.map t)) (τ : D.obj j ⟶ pullback p (D.map t)),
+      IsPullback g' f (pullback.snd p (D.map t)) (c.π.app j) ∧
+        g' ≫ pullback.fst p (D.map t) = g ∧ τ ≫ pullback.snd p (D.map t) = 𝟙 _ ∧
+        σ ≫ g' = c.π.app j ≫ τ := by
+  obtain ⟨j, t, b, hb, hbp⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation p (σ ≫ g)
+    (by rw [Category.assoc, H.w, reassoc_of% hσ])
+  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd t H
+  refine ⟨j, t, g', pullback.lift b (𝟙 _) (by rw [hbp, Category.id_comp]), H', hg',
+    pullback.lift_snd .., ?_⟩
+  apply pullback.hom_ext
+  · simp [hg', hb]
+  · simp [H'.w, reassoc_of% hσ]
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
@@ -393,7 +418,7 @@ theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
   -- Exchange the factors over the limit and at each stage by the same slice isomorphism.
   let e {T Z : Scheme.{u}} (t : T ⟶ D.obj i) (r : Z ⟶ D.obj i) :
       (Over.pullback t).obj (Over.mk r) ≅ Over.mk (pullback.fst t r) :=
-    Over.isoMk (pullbackSymmetry t r).symm (by simp)
+    (Over.pullbackLeftIso t r).symm
   let u := ((e (c.π.app i) p).homCongr (e (c.π.app i) q)).symm (Over.homMk a ha)
   have : QuasiCompact (Over.mk p).hom := by
     simpa only [Over.mk_hom] using ‹QuasiCompact p›
@@ -420,7 +445,8 @@ theorem exists_pullbackMap_comp_eq_with_property [∀ i, CompactSpace (D.obj i)]
     exact Equiv.apply_symm_apply _ _
   replace hvb := congrArg Over.Hom.left hvb
   replace hua := congrArg Over.Hom.left hua
-  simp only [Over.comp_left, Over.homMk_left, e, Over.isoMk_hom_left, Iso.symm_hom] at hvb hua
+  simp only [Over.comp_left, Over.homMk_left, e, Iso.symm_hom, Over.pullbackLeftIso_inv_left]
+    at hvb hua
   -- Precompose with the comparison from the iterated pullback, then use the lift equation.
   have hp := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk p)
   have hq := Over.pullbackCompIsoOfEq_hom_app_left_symmetry_inv_map (c.w f) (Over.mk q)
