@@ -44,7 +44,8 @@ and among ordered spaces.
 Each is a case of Cantor's isomorphism theorems for complete linear orders
 (`TauCeti.nonempty_orderIso_of_isLUB_of_countable`) and for conditionally complete linear orders
 (`TauCeti.nonempty_orderIso_of_isLUB_of_bddAbove_of_countable`), with the rationals as the countable
-order-dense subset of `Set.Icc (0 : ℝ) 1` and of `ℝ`.
+order-dense subset of `ℝ` and of `Set.Icc (0 : ℝ) 1`
+(`TauCeti.forall_lt_exists_mem_preimage_range_ratCast`).
 
 Every hypothesis is needed. The rationals of `[0, 1]` lack suprema; `[0, 1] ∪ [2, 3]` has a
 countable subset meeting every nonempty open interval but none that is order-dense, because
@@ -74,7 +75,7 @@ private theorem forall_lt_exists_mem_range_ratCast :
   ⟨q, mem_range_self q, hq⟩
 
 /-- The rational points of `Set.Icc (0 : ℝ) 1` are order-dense in it. -/
-private theorem forall_lt_exists_mem_preimage_range_ratCast :
+theorem forall_lt_exists_mem_preimage_range_ratCast :
     ∀ a b : Icc (0 : ℝ) 1, a < b →
       ∃ d ∈ ((↑) : Icc (0 : ℝ) 1 → ℝ) ⁻¹' range ((↑) : ℚ → ℝ), a < d ∧ d < b := fun a b hab ↦
   let ⟨q, haq, hqb⟩ := exists_rat_btwn (Subtype.coe_lt_coe.2 hab)

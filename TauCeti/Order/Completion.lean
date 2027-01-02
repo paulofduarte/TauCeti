@@ -53,6 +53,10 @@ lattice structure has been built, through `TauCeti.completeLinearOrderOfIsLUB`.
 * `DedekindCut.map`: an order isomorphism `α ≃o β` of preorders induces one of their Dedekind
   completions, with `DedekindCut.map_principal`.
 * `DedekindCut.left_eq_empty_iff`, `DedekindCut.right_eq_empty_iff`: the cuts with an empty side.
+  By `DedekindCut.left_nonempty_of_bot_mem` and its dual, a subset that contains the least or the
+  greatest element of the order has no cut with the corresponding side empty.
+* `DedekindCut.apply_le_factorEmbedding_iff`, `DedekindCut.factorEmbedding_le_apply_iff`: the two
+  sides of a cut, read off from the corresponding element of the complete lattice.
 * `DedekindCut.factorIso`: for an order embedding `f : β ↪o α` into a complete lattice with
   join-dense and meet-dense values, `DedekindCut.factorEmbedding f` as an order isomorphism.
 * `DedekindCut.surjective_factorEmbedding`: the corresponding surjectivity statement, and
@@ -133,43 +137,66 @@ section Ends
 
 variable [Preorder α]
 
+/-- The least and the greatest cut. Mathlib has this instance for every `Concept`; as for its
+`PartialOrder (DedekindCut α)`, the form for `DedekindCut` is what `to_dual` needs to exchange `⊥`
+and `⊤`. -/
+instance instBoundedOrder : BoundedOrder (DedekindCut α) := inferInstance
+
 /-- The principal cut at `a` is the least cut exactly when `a` is a least element. -/
-@[simp]
+@[to_dual (attr := simp)
+/-- The principal cut at `a` is the greatest cut exactly when `a` is a greatest element. -/]
 theorem principal_eq_bot_iff {a : α} : principal a = ⊥ ↔ IsBot a := by
   rw [← le_bot_iff, principal_le_iff, ← lowerBounds_right]
   simp [IsBot, mem_lowerBounds]
 
-/-- The principal cut at `a` is the greatest cut exactly when `a` is a greatest element. -/
-@[simp]
-theorem principal_eq_top_iff {a : α} : principal a = ⊤ ↔ IsTop a := by
-  rw [← top_le_iff, le_principal_iff, ← upperBounds_left]
-  simp [IsTop, mem_upperBounds]
-
 /-- The left side of a cut is empty exactly when the cut is the least one and the order has no
 least element. -/
+@[to_dual right_eq_empty_iff
+/-- The right side of a cut is empty exactly when the cut is the greatest one and the order has no
+greatest element. -/]
 theorem left_eq_empty_iff {A : DedekindCut α} : A.left = ∅ ↔ A = ⊥ ∧ NoBotOrder α := by
-  have h (hA : A.left = ∅) : A = ⊥ := le_bot_iff.1 <| left_subset_left_iff.1 <| by simp [hA]
-  refine ⟨fun hA ↦ ⟨h hA, noBotOrder_iff.2 fun a ha ↦ ?_⟩, ?_⟩
+  refine ⟨fun hA ↦ ⟨?_, noBotOrder_iff.2 fun a ha ↦ ?_⟩, ?_⟩
+  · exact le_bot_iff.1 <| left_subset_left_iff.1 <| by simp [hA]
   · simpa [hA] using principal_le_iff.1 (principal_eq_bot_iff.2 ha ▸ bot_le : principal a ≤ A)
   · rintro ⟨rfl, _⟩
-    exact eq_empty_of_forall_notMem fun a ha ↦
-      not_isBot a (principal_eq_bot_iff.1 (le_bot_iff.1 (principal_le_iff.2 ha)))
+    have h : (⊥ : DedekindCut α).right = univ :=
+      eq_univ_of_forall fun _ ↦ le_principal_iff.1 bot_le
+    rw [← lowerBounds_right, h, NoBotOrder.lowerBounds_univ]
 
-/-- The right side of a cut is empty exactly when the cut is the greatest one and the order has no
-greatest element. -/
-theorem right_eq_empty_iff {A : DedekindCut α} : A.right = ∅ ↔ A = ⊤ ∧ NoTopOrder α := by
-  have h (hA : A.right = ∅) : A = ⊤ := top_le_iff.1 <| right_subset_right_iff.1 <| by simp [hA]
-  refine ⟨fun hA ↦ ⟨h hA, noTopOrder_iff.2 fun a ha ↦ ?_⟩, ?_⟩
-  · simpa [hA] using le_principal_iff.1 (principal_eq_top_iff.2 ha ▸ le_top : A ≤ principal a)
-  · rintro ⟨rfl, _⟩
-    exact eq_empty_of_forall_notMem fun a ha ↦
-      not_isTop a (principal_eq_top_iff.1 (top_le_iff.1 (le_principal_iff.2 ha)))
+/-- If a subset contains the least element of the order, no cut of it has an empty left side. -/
+@[to_dual right_nonempty_of_top_mem
+/-- If a subset contains the greatest element of the order, no cut of it has an empty right
+side. -/]
+theorem left_nonempty_of_bot_mem [OrderBot α] {D : Set α} (h : ⊥ ∈ D) (A : DedekindCut D) :
+    A.left.Nonempty := by
+  rw [← ne_empty_iff_nonempty, Ne, left_eq_empty_iff, noBotOrder_iff]
+  exact fun hA ↦ hA.2 ⟨⊥, h⟩ fun _ ↦ bot_le (α := α)
 
 end Ends
 
 section CompleteLattice
 
 variable [CompleteLattice α] [PartialOrder β]
+
+/-- A value `f y` is at most the element given by a cut exactly when `y` is on the left of the
+cut. -/
+@[simp]
+theorem apply_le_factorEmbedding_iff (f : β ↪o α) {y : β} {A : DedekindCut β} :
+    f y ≤ factorEmbedding f A ↔ y ∈ A.left := by
+  rw [← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le, principal_le_iff]
+
+/-- A value `f y` is at least the element given by a cut exactly when `y` is on the right of the
+cut. -/
+@[simp]
+theorem factorEmbedding_le_apply_iff (f : β ↪o α) {y : β} {A : DedekindCut β} :
+    factorEmbedding f A ≤ f y ↔ y ∈ A.right := by
+  rw [← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le, le_principal_iff]
+
+/-- If a subset contains the least element of a complete lattice, the cut whose left side consists
+of the least element only corresponds to the least element. -/
+theorem factorEmbedding_eq_bot_of_left_eq {D : Set α} (h : ⊥ ∈ D) {A : DedekindCut D}
+    (hA : A.left = {⟨⊥, h⟩}) : factorEmbedding (OrderEmbedding.subtype (· ∈ D)) A = ⊥ := by
+  simp [factorEmbedding_apply, hA]
 
 /-- If the values of an order embedding `f : β ↪o α` into a complete lattice are join-dense and
 meet-dense, every `x : α` being the supremum of the values of `f` below it and the infimum of
@@ -188,8 +215,7 @@ noncomputable def factorIso (f : β ↪o α) (hjoin : ∀ x, sSup (f '' {y | f y
         (f.lowerBounds_setOfPred_le_apply <| isGLB_iff_sInf_eq.2 (hmeet x)) }
   left_inv A := by
     ext y
-    simp only [left_mk, mem_ofPred_eq]
-    rw [← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le, principal_le_iff]
+    simp only [left_mk, mem_ofPred_eq, apply_le_factorEmbedding_iff]
   right_inv x := (factorEmbedding_apply f _).trans (hjoin x)
   map_rel_iff' := (factorEmbedding f).le_iff_le
 
@@ -232,20 +258,16 @@ when that part is join-dense and meet-dense, every element of `α` being both th
 values of `f` below it and the infimum of those above it. -/
 theorem surjective_factorEmbedding_iff : Surjective (factorEmbedding f) ↔
     (∀ x, sSup (f '' {y | f y ≤ x}) = x) ∧ ∀ x, sInf (f '' {y | x ≤ f y}) = x := by
-  refine ⟨fun h ↦ ⟨fun x ↦ ?_, fun x ↦ ?_⟩, fun h ↦ surjective_factorEmbedding f h.1 h.2⟩
-  · obtain ⟨A, rfl⟩ := h x
-    refine le_antisymm (sSup_le <| forall_mem_image.2 fun y hy ↦ hy) ?_
-    rw [factorEmbedding_apply]
-    exact sSup_le_sSup <| image_mono fun y hy ↦ le_sSup (mem_image_of_mem f hy)
-  · refine le_antisymm ?_ (le_sInf <| forall_mem_image.2 fun y hy ↦ hy)
-    -- The infimum is itself the value at a cut `B`, and every `y` to the right of `A` is to the
-    -- right of `B`.
-    obtain ⟨A, rfl⟩ := h x
-    obtain ⟨B, hB⟩ := h (sInf (f '' {y | factorEmbedding f A ≤ f y}))
-    rw [← hB, (factorEmbedding f).le_iff_le, ← right_subset_right_iff]
-    intro y hy
-    rw [← le_principal_iff, ← (factorEmbedding f).le_iff_le, factorEmbedding_principal] at hy ⊢
-    exact hB.trans_le (sInf_le (mem_image_of_mem f hy))
+  refine ⟨fun h ↦ ⟨h.forall.2 fun A ↦ ?_, h.forall.2 fun A ↦ ?_⟩,
+    fun h ↦ surjective_factorEmbedding f h.1 h.2⟩
+  · simp only [apply_le_factorEmbedding_iff, ofPred_mem_eq, ← factorEmbedding_apply]
+  · -- The cut `A` is the infimum of the principal cuts to its right, and the order isomorphism `e`
+    -- carries this infimum to `α`.
+    let e := OrderIso.ofSurjective (factorEmbedding f) h
+    calc sInf (f '' {y | factorEmbedding f A ≤ f y})
+        = ⨅ y ∈ A.right, e (principal y) := by simp [e, sInf_image]
+      _ = factorEmbedding f A := by
+        rw [← e.map_iInf₂, A.biInf_principal_right, OrderIso.ofSurjective_apply]
 
 end CompleteLattice
 

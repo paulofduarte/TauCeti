@@ -37,6 +37,9 @@ carries the old elements onto the old elements (`OrderIso.nonempty_orderIso_of_w
 
 ## Main results
 
+* `TauCeti.forall_lt_exists_mem_inter_Ioo`: an order-dense subset of a bounded order stays
+  order-dense when the least and the greatest element are removed, and what remains has no minimal
+  and no maximal element (`TauCeti.noMinOrder_inter_Ioo`, `TauCeti.noMaxOrder_inter_Ioo`).
 * `TauCeti.nonempty_orderIso_of_countable_of_forall_lt`: two nontrivial complete linear orders
   with countable order-dense subsets are order isomorphic.
 * `TauCeti.nonempty_orderIso_of_isLUB_of_countable`: the same for nontrivial linear orders in
@@ -60,17 +63,39 @@ namespace TauCeti
 
 variable {α β : Type*}
 
-section CompleteLinearOrder
+section BoundedOrder
 
-variable [CompleteLinearOrder α]
+variable [Preorder α] [BoundedOrder α]
 
-/-- An order-dense subset of a complete linear order stays order-dense when the least and the
-greatest element are removed from it. -/
-private theorem forall_lt_exists_mem_inter_Ioo {D : Set α}
+/-- An order-dense subset of a bounded order stays order-dense when the least and the greatest
+element are removed from it. -/
+theorem forall_lt_exists_mem_inter_Ioo {D : Set α}
     (hD : ∀ a b, a < b → ∃ d ∈ D, a < d ∧ d < b) :
     ∀ a b, a < b → ∃ d ∈ D ∩ Ioo ⊥ ⊤, a < d ∧ d < b := fun a b hab ↦
   let ⟨d, hd, had, hdb⟩ := hD a b hab
-  ⟨d, ⟨hd, bot_le.trans_lt had, hdb.trans_le le_top⟩, had, hdb⟩
+  ⟨d, ⟨hd, bot_lt_of_lt had, lt_top_of_lt hdb⟩, had, hdb⟩
+
+/-- An order-dense subset of a bounded order has no minimal element once the least and the greatest
+element are removed from it. -/
+theorem noMinOrder_inter_Ioo {D : Set α} (hD : ∀ a b, a < b → ∃ d ∈ D, a < d ∧ d < b) :
+    NoMinOrder ↥(D ∩ Ioo ⊥ ⊤) where
+  exists_lt a :=
+    let ⟨d, hd, _, hda⟩ := forall_lt_exists_mem_inter_Ioo hD ⊥ a a.property.2.1
+    ⟨⟨d, hd⟩, hda⟩
+
+/-- An order-dense subset of a bounded order has no maximal element once the least and the greatest
+element are removed from it. -/
+theorem noMaxOrder_inter_Ioo {D : Set α} (hD : ∀ a b, a < b → ∃ d ∈ D, a < d ∧ d < b) :
+    NoMaxOrder ↥(D ∩ Ioo ⊥ ⊤) where
+  exists_gt a :=
+    let ⟨d, hd, had, _⟩ := forall_lt_exists_mem_inter_Ioo hD a ⊤ a.property.2.2
+    ⟨⟨d, hd⟩, had⟩
+
+end BoundedOrder
+
+section CompleteLinearOrder
+
+variable [CompleteLinearOrder α]
 
 /-- A countable order-dense subset of a nontrivial complete linear order, with the least and the
 greatest element removed, is a countable, nonempty, densely ordered linear order without least or
@@ -80,14 +105,10 @@ private theorem cantor_hypotheses_inter_Ioo [Nontrivial α] {D : Set α} (hDc : 
     Countable ↥(D ∩ Ioo ⊥ ⊤) ∧ DenselyOrdered ↥(D ∩ Ioo ⊥ ⊤) ∧ NoMinOrder ↥(D ∩ Ioo ⊥ ⊤) ∧
       NoMaxOrder ↥(D ∩ Ioo ⊥ ⊤) ∧ Nonempty ↥(D ∩ Ioo ⊥ ⊤) := by
   have hD' := forall_lt_exists_mem_inter_Ioo hD
-  refine ⟨(hDc.mono inter_subset_left).to_subtype, ⟨fun a b hab ↦ ?_⟩, ⟨fun a ↦ ?_⟩,
-    ⟨fun a ↦ ?_⟩, ?_⟩
+  refine ⟨(hDc.mono inter_subset_left).to_subtype, ⟨fun a b hab ↦ ?_⟩,
+    noMinOrder_inter_Ioo hD, noMaxOrder_inter_Ioo hD, ?_⟩
   · obtain ⟨d, hd, had, hdb⟩ := hD' a b hab
     exact ⟨⟨d, hd⟩, had, hdb⟩
-  · obtain ⟨d, hd, -, hda⟩ := hD' ⊥ a a.property.2.1
-    exact ⟨⟨d, hd⟩, hda⟩
-  · obtain ⟨d, hd, had, -⟩ := hD' a ⊤ a.property.2.2
-    exact ⟨⟨d, hd⟩, had⟩
   · obtain ⟨d, hd, -⟩ := hD' ⊥ ⊤ bot_lt_top
     exact ⟨⟨d, hd⟩⟩
 

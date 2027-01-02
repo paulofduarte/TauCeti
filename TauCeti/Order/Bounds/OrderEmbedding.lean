@@ -20,8 +20,10 @@ sides of a Dedekind cut of `β`.
 In a complete linear order, the hypothesis holds at every `x` as soon as every half-open interval
 `(a, b]` with `a < b` contains some `f y`, and dually with `[a, b)`. In particular it holds when the
 values of `f` are order-dense, every open interval `(a, b)` with `a < b` containing some `f y`.
-Order-dense values also determine the ends of the order: `f` sends the least element of `β`, if
-there is one, to the least element of `α`.
+The values of `f` also determine the ends of the order: if every element of `α` that is not a least
+element has some `f y` below it, as it does when `α` is linearly ordered and the values are
+order-dense, then `f` sends a least element of `β`, if there is one, to a least element of `α`, and
+dually for greatest elements.
 
 ## Main results
 
@@ -33,8 +35,15 @@ there is one, to the least element of `α`.
   `OrderEmbedding.sSup_image_setOfPred_apply_le_of_forall_lt` and
   `OrderEmbedding.sInf_image_setOfPred_le_apply_of_forall_lt` are the forms for values of `f` that
   are order-dense, meeting every open interval `(a, b)` with `a < b`.
-* `OrderEmbedding.isBot_apply_iff_of_forall_lt`, `OrderEmbedding.isTop_apply_iff_of_forall_lt`:
-  if the values of `f` are order-dense, `f y` is a least or a greatest element exactly when `y` is.
+* `OrderEmbedding.isBot_apply_iff`: `f y` is a least element exactly when `y` is, if every element
+  of `α` that is not a least element has a value of `f` below it, and the dual
+  `OrderEmbedding.isTop_apply_iff`; `OrderEmbedding.isBot_apply_iff_of_forall_lt` and
+  `OrderEmbedding.isTop_apply_iff_of_forall_lt` are the forms for order-dense values in a linear
+  order.
+* `OrderIso.coe_map_bot`: an order isomorphism `D ≃o E` between subsets carries the least element
+  of the one order, if it is in `D`, to the least element of the other, if every other element of
+  that order has an element of `E` below it; `OrderIso.coe_map_bot_of_forall_lt` is the form for an
+  order-dense `E`.
 
 ## References
 
@@ -73,6 +82,21 @@ theorem lowerBounds_setOfPred_le_apply (f : β ↪o α) {x : α}
     lowerBounds {y | x ≤ f y} = {y | f y ≤ x} :=
   upperBounds_setOfPred_apply_le (α := αᵒᵈ) (β := βᵒᵈ) f.dual hx
 
+/-- If every element of `α` that is not a least element has a value of `f` below it, then `f y` is a
+least element exactly when `y` is. In a linear order it is enough that every interval `[a, b)` with
+`a < b` contains a value of `f`. -/
+theorem isBot_apply_iff (f : β ↪o α) (hf : ∀ x, ¬ IsBot x → ∃ y, f y < x) {y : β} :
+    IsBot (f y) ↔ IsBot y := by
+  refine ⟨fun h z ↦ f.le_iff_le.1 (h (f z)), fun h ↦ by_contra fun hy ↦ ?_⟩
+  obtain ⟨z, hz⟩ := hf (f y) hy
+  exact (f.lt_iff_lt.1 hz).not_ge (h z)
+
+/-- The dual of `OrderEmbedding.isBot_apply_iff`: if every element of `α` that is not a greatest
+element has a value of `f` above it, then `f y` is a greatest element exactly when `y` is. -/
+theorem isTop_apply_iff (f : β ↪o α) (hf : ∀ x, ¬ IsTop x → ∃ y, x < f y) {y : β} :
+    IsTop (f y) ↔ IsTop y :=
+  isBot_apply_iff (α := αᵒᵈ) (β := βᵒᵈ) f.dual hf
+
 end Preorder
 
 section LinearOrder
@@ -83,9 +107,9 @@ variable [LinearOrder α] [Preorder β]
 containing some `f y`, then `f y` is a least element exactly when `y` is. -/
 theorem isBot_apply_iff_of_forall_lt (f : β ↪o α)
     (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) {y : β} : IsBot (f y) ↔ IsBot y := by
-  refine ⟨fun h z ↦ f.le_iff_le.1 (h (f z)), fun h x ↦ le_of_not_gt fun hx ↦ ?_⟩
-  obtain ⟨z, -, hz⟩ := hf x (f y) hx
-  exact (f.lt_iff_lt.1 hz).not_ge (h z)
+  refine f.isBot_apply_iff fun x hx ↦ ?_
+  obtain ⟨a, ha⟩ : ∃ a, a < x := by simpa [IsBot] using hx
+  exact (hf a x ha).imp fun _ h ↦ h.2
 
 /-- If the values of `f` are order-dense in a linear order, every interval `(a, b)` with `a < b`
 containing some `f y`, then `f y` is a greatest element exactly when `y` is. -/
@@ -137,3 +161,27 @@ theorem sInf_image_setOfPred_le_apply_of_forall_lt (f : β ↪o α)
 end CompleteLinearOrder
 
 end OrderEmbedding
+
+namespace OrderIso
+
+variable {α β : Type*} [Preorder α] [OrderBot α] {D : Set α} {E : Set β}
+
+/-- Let `ι : D ≃o E` be an order isomorphism between subsets of two orders with least elements, such
+that every element of the second order other than the least one has an element of `E` below it. If
+the least element of the first order belongs to `D`, then `ι` carries it to the least element of the
+second. -/
+theorem coe_map_bot [Preorder β] [OrderBot β] (ι : D ≃o E)
+    (hE : ∀ b, b ≠ ⊥ → ∃ e ∈ E, e < b) (h : ⊥ ∈ D) : (ι ⟨⊥, h⟩ : β) = ⊥ := by
+  by_contra hb
+  obtain ⟨e, he, heb⟩ := hE _ hb
+  have hle : ι ⟨⊥, h⟩ ≤ ⟨e, he⟩ := ι.le_symm_apply.1 (bot_le (α := α))
+  exact heb.not_ge hle
+
+/-- An order isomorphism `ι : D ≃o E` onto an order-dense subset `E`, one that meets every interval
+`(a, b)` with `a < b`, carries the least element of the first order, if it belongs to `D`, to the
+least element of the second. -/
+theorem coe_map_bot_of_forall_lt [PartialOrder β] [OrderBot β] (ι : D ≃o E)
+    (hE : ∀ a b, a < b → ∃ e ∈ E, a < e ∧ e < b) (h : ⊥ ∈ D) : (ι ⟨⊥, h⟩ : β) = ⊥ :=
+  ι.coe_map_bot (fun b hb ↦ (hE ⊥ b (bot_lt_iff_ne_bot.2 hb)).imp fun _ he ↦ ⟨he.1, he.2.2⟩) h
+
+end OrderIso

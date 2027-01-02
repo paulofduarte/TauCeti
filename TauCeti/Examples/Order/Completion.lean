@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Order.Completion
 import Mathlib.Data.Fintype.Order
+import TauCeti.Topology.Instances.Real.Characterization
 import TauCeti.Topology.UnitInterval.OrderIso
 
 /-!
@@ -23,13 +24,15 @@ of its left side.
   unit interval is its Dedekind completion. It has no least and no greatest element, and the
   completion adds both ends: `0` corresponds to the cut with empty left side and `1` to the cut
   with empty right side.
-* If a subset `D` of a complete linear order contains the least element, no cut of `D` has an
-  empty left side, and the least element corresponds to the principal cut there. An order
-  isomorphism between order-dense subsets carries the least element of the one order, if it
-  belongs to the subset, to the least element of the other.
 * The two-element set `{0, 1}` is not order-dense. It has only two cuts, so the unit interval is
   not its Dedekind completion, and its identity map has more than one extension to an order
   isomorphism of the unit interval.
+
+For a subset that contains the least element, as `{0, 1}` does, the corresponding statements hold in
+general: no cut has an empty left side (`DedekindCut.left_nonempty_of_bot_mem`), the cut whose left
+side consists of the least element only corresponds to the least element
+(`DedekindCut.factorEmbedding_eq_bot_of_left_eq`), and an order isomorphism onto an order-dense
+subset carries the least element to the least element (`OrderIso.coe_map_bot_of_forall_lt`).
 -/
 
 public section
@@ -40,30 +43,25 @@ namespace TauCeti.Examples.Completion
 
 /-! ### The rational points of the open unit interval -/
 
-/-- The rational points of the open interval `(0, 1)`, as a subset of the unit interval. -/
-def ratIoo : Set I := {x | x ∈ Ioo 0 1 ∧ (x : ℝ) ∈ range ((↑) : ℚ → ℝ)}
+/-- The rational points of the open interval `(0, 1)`, as a subset of the unit interval: its
+rational points without the two ends. -/
+def ratIoo : Set I := ((↑) : I → ℝ) ⁻¹' range ((↑) : ℚ → ℝ) ∩ Ioo ⊥ ⊤
 
-theorem mem_ratIoo {x : I} : x ∈ ratIoo ↔ x ∈ Ioo 0 1 ∧ (x : ℝ) ∈ range ((↑) : ℚ → ℝ) :=
+@[simp]
+theorem mem_ratIoo {x : I} : x ∈ ratIoo ↔ (x : ℝ) ∈ range ((↑) : ℚ → ℝ) ∧ x ∈ Ioo 0 1 :=
   Iff.rfl
 
 /-- The rational points of `(0, 1)` are order-dense in the unit interval. -/
-theorem exists_mem_ratIoo {a b : I} (hab : a < b) : ∃ d ∈ ratIoo, a < d ∧ d < b := by
-  obtain ⟨q, haq, hqb⟩ := exists_rat_btwn (Subtype.coe_lt_coe.2 hab)
-  have h0 : (0 : ℝ) < q := a.property.1.trans_lt haq
-  have h1 : (q : ℝ) < 1 := hqb.trans_le b.property.2
-  exact ⟨⟨q, h0.le, h1.le⟩, ⟨⟨h0, h1⟩, q, rfl⟩, haq, hqb⟩
+theorem exists_mem_ratIoo {a b : I} (hab : a < b) : ∃ d ∈ ratIoo, a < d ∧ d < b :=
+  forall_lt_exists_mem_inter_Ioo forall_lt_exists_mem_preimage_range_ratCast a b hab
 
 /-- There is no least rational point of `(0, 1)`. -/
-instance : NoBotOrder ratIoo where
-  exists_not_ge a :=
-    let ⟨d, hd, _, hda⟩ := exists_mem_ratIoo a.property.1.1
-    ⟨⟨d, hd⟩, hda.not_ge⟩
+instance : NoMinOrder ratIoo :=
+  noMinOrder_inter_Ioo forall_lt_exists_mem_preimage_range_ratCast
 
 /-- There is no greatest rational point of `(0, 1)`. -/
-instance : NoTopOrder ratIoo where
-  exists_not_le a :=
-    let ⟨d, hd, had, _⟩ := exists_mem_ratIoo a.property.1.2
-    ⟨⟨d, hd⟩, had.not_ge⟩
+instance : NoMaxOrder ratIoo :=
+  noMaxOrder_inter_Ioo forall_lt_exists_mem_preimage_range_ratCast
 
 /-- The unit interval is the Dedekind completion of the rational points of `(0, 1)`. -/
 theorem surjective_factorEmbedding_ratIoo :
@@ -75,46 +73,16 @@ theorem surjective_factorEmbedding_ratIoo :
 /-- The cut of the rational points of `(0, 1)` with empty left side corresponds to `0`. -/
 theorem left_eq_empty_iff_factorEmbedding_eq_zero {A : DedekindCut ratIoo} :
     A.left = ∅ ↔ factorEmbedding (OrderEmbedding.subtype (· ∈ ratIoo)) A = 0 := by
-  let e := RelIso.ofSurjective _ surjective_factorEmbedding_ratIoo
+  let e := OrderIso.ofSurjective _ surjective_factorEmbedding_ratIoo
   have h : NoBotOrder ratIoo := inferInstance
   exact left_eq_empty_iff.trans <| (and_iff_left h).trans (map_eq_bot_iff e).symm
 
 /-- The cut of the rational points of `(0, 1)` with empty right side corresponds to `1`. -/
 theorem right_eq_empty_iff_factorEmbedding_eq_one {A : DedekindCut ratIoo} :
     A.right = ∅ ↔ factorEmbedding (OrderEmbedding.subtype (· ∈ ratIoo)) A = 1 := by
-  let e := RelIso.ofSurjective _ surjective_factorEmbedding_ratIoo
+  let e := OrderIso.ofSurjective _ surjective_factorEmbedding_ratIoo
   have h : NoTopOrder ratIoo := inferInstance
   exact right_eq_empty_iff.trans <| (and_iff_left h).trans (map_eq_top_iff e).symm
-
-/-! ### Subsets that contain the least element -/
-
-section Bot
-
-variable {α β : Type*} [CompleteLinearOrder α] [CompleteLinearOrder β] {D : Set α} {E : Set β}
-
-/-- If a subset contains the least element, no cut of it has an empty left side. -/
-theorem left_nonempty_of_bot_mem (h : ⊥ ∈ D) (A : DedekindCut D) : A.left.Nonempty := by
-  rw [← ne_empty_iff_nonempty, Ne, left_eq_empty_iff, noBotOrder_iff]
-  exact fun hA ↦ hA.2 ⟨⊥, h⟩ fun _ ↦ bot_le (α := α)
-
-/-- If a subset contains the least element, the cut whose left side consists of the least element
-only corresponds to the least element. -/
-theorem factorEmbedding_eq_bot_of_left_eq (h : ⊥ ∈ D) {A : DedekindCut D}
-    (hA : A.left = {⟨⊥, h⟩}) : factorEmbedding (OrderEmbedding.subtype (· ∈ D)) A = ⊥ := by
-  simp [factorEmbedding_apply, hA]
-
-/-- An order isomorphism between subsets of two complete linear orders, the second of them
-order-dense, carries the least element of the first order, if it belongs to the subset, to the
-least element of the second. -/
-theorem coe_orderIso_bot (hE : ∀ a b, a < b → ∃ e ∈ E, a < e ∧ e < b) (ι : D ≃o E)
-    (h : ⊥ ∈ D) : (ι ⟨⊥, h⟩ : β) = ⊥ := by
-  have hι : IsBot (ι ⟨⊥, h⟩) := fun e ↦ ι.le_symm_apply.1 (bot_le (α := α))
-  have hE' : ∀ a b, a < b → ∃ e, a < OrderEmbedding.subtype (· ∈ E) e ∧
-      OrderEmbedding.subtype (· ∈ E) e < b := fun a b hab ↦
-    let ⟨e, he, hae⟩ := hE a b hab; ⟨⟨e, he⟩, hae⟩
-  exact isBot_iff_eq_bot.1 ((OrderEmbedding.isBot_apply_iff_of_forall_lt _ hE').2 hι)
-
-end Bot
 
 /-! ### The two ends of the unit interval -/
 
@@ -138,13 +106,9 @@ in `TauCeti.existsUnique_orderIso_extending` the subsets have to be order-dense.
 theorem not_existsUnique_orderIso_extending_pair :
     ¬ ∃! F : I ≃o I, ∀ d : ({0, 1} : Set I), F d = OrderIso.refl ({0, 1} : Set I) d := by
   intro h
-  obtain ⟨u, hu0, hu1⟩ := exists_between (zero_lt_one (α := I))
-  obtain ⟨v, huv, hv1⟩ := exists_between hu1
-  obtain ⟨r, hr, hfix⟩ := unitInterval.exists_orderIso_apply_eq_of_lt hu0 (hu0.trans huv) hu1 hv1
-  have hr' : r = OrderIso.refl I := by
-    refine h.unique ?_ fun _ ↦ rfl
-    rintro ⟨d, rfl | rfl⟩
-    exacts [hfix 0 (.inl le_rfl), hfix 1 (.inr le_rfl)]
-  exact huv.ne (by simpa [hr'] using hr)
+  obtain ⟨r, hr⟩ := exists_ne (OrderIso.refl I)
+  refine hr (h.unique ?_ fun _ ↦ rfl)
+  rintro ⟨d, rfl | rfl⟩
+  exacts [r.map_bot, r.map_top]
 
 end TauCeti.Examples.Completion
