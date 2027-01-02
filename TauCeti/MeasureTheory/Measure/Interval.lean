@@ -48,8 +48,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
-* `MeasureTheory.Measure.continuous_measure_Iic`: the cumulative function of a finite atomless
-  measure is continuous.
+* `MeasureTheory.Measure.continuous_measure_Iic`: on a linear order with a first countable
+  order-closed topology and measurable open sets, the cumulative function of a finite measure with
+  null singletons is continuous.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
   measure to points with finite original cumulative mass makes its extended-valued cumulative
   function continuous, even in the presence of immediate right-hand explosion.
@@ -277,7 +278,7 @@ theorem measureReal_Ioc_eq_sub [LinearOrder α] [TopologicalSpace α] [ClosedIic
   rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic hb]
 
 /-- On a linear order with a first countable order-closed topology and measurable open sets, the
-cumulative function `x ↦ μ (-∞, x]` of a finite atomless measure is continuous. -/
+cumulative function `x ↦ μ (-∞, x]` of a finite measure with null singletons is continuous. -/
 theorem Measure.continuous_measure_Iic [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
     [FirstCountableTopology α] [OpensMeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
     [NullSingletonClass μ] : Continuous fun x ↦ μ (Iic x) := by

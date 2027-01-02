@@ -27,11 +27,11 @@ formula. The other properties hold for more general measures and orders:
 * `MeasureTheory.Measure.monotone_cumulative` and `MeasureTheory.Measure.isQuotientMap_cumulative`:
   it is a monotone quotient map.
 
-For infinite families `TauCeti.exists_collapsing` still gives a collapsing map, but not this one:
-the complement of the intervals can be null, as it is for the closures of the middle thirds that
-are removed in the construction of the Cantor set. What finiteness is used for is that a
-nondegenerate interval not contained in one of the given ones contains a nonempty open set outside
-all of them.
+For infinite families `TauCeti.exists_collapsing` still gives a collapsing map, but collapsing by
+length can fail: the complement of the intervals can be null, as it is for the closures of the
+middle thirds that are removed in the construction of the Cantor set. What finiteness is used for is
+that a nondegenerate interval not contained in one of the given ones contains a nonempty open set
+outside all of them.
 
 ## Main results
 
@@ -77,22 +77,19 @@ theorem volume_real_compl_iUnion_Icc_inter_Iic [Fintype ι]
   linarith
 
 /-- The explicit formula for the map that collapses finitely many pairwise disjoint closed
-intervals by length. -/
+intervals by length, when the part of the unit interval outside them is not null. The endpoints need
+not be ordered: if `b i < a i`, then the interval is empty and contributes `0` to both sums. -/
 theorem coe_cumulative_cond_compl_iUnion_Icc [Fintype ι]
-    (hd : Pairwise (Disjoint on fun i ↦ Icc (a i) (b i))) (hab : ∀ i, a i ≤ b i)
+    (hd : Pairwise (Disjoint on fun i ↦ Icc (a i) (b i)))
     [IsProbabilityMeasure (volume : Measure I)[|(⋃ i, Icc (a i) (b i))ᶜ]] (t : I) :
     ((volume[|(⋃ i, Icc (a i) (b i))ᶜ]).cumulative t : ℝ) =
-      (t - ∑ i, max (min (t : ℝ) (b i) - a i) 0) / (1 - ∑ i, ((b i : ℝ) - a i)) := by
+      (t - ∑ i, max (min (t : ℝ) (b i) - a i) 0) / (1 - ∑ i, max ((b i : ℝ) - a i) 0) := by
   have h1 := volume_real_compl_iUnion_Icc_inter_Iic hd 1
   have htop : IsTop (1 : I) := fun _ ↦ le_one'
-  rw [htop.Iic_eq, inter_univ] at h1
+  simp only [htop.Iic_eq, inter_univ, Icc.coe_one, min_eq_right (b _).property.2] at h1
   have hm : MeasurableSet (⋃ i, Icc (a i) (b i))ᶜ :=
     (MeasurableSet.iUnion fun _ ↦ measurableSet_Icc).compl
   rw [Measure.coe_cumulative, cond_real_apply hm.nullMeasurableSet,
     volume_real_compl_iUnion_Icc_inter_Iic hd, h1]
-  congr 2
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Icc.coe_one, min_eq_right (b i).property.2,
-    max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 (hab i)))]
 
 end TauCeti.unitInterval

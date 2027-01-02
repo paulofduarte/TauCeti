@@ -15,10 +15,10 @@ In a separable densely ordered space, a family of disjoint closed intervals of p
 length can be indexed only by a countable type. Requiring positive length rules out, for
 instance, the family of all singleton intervals in the real line.
 
-In a densely ordered space, an order-connected set covered by a locally finite family of disjoint
-closed intervals lies in each of them that it meets: next to an end of one interval there are points
-that belong to none of the others. The order need not be complete, so this does not follow from
-connectedness.
+In a dense linear order with the order topology, an order-connected set covered by a locally finite
+family of disjoint closed intervals lies in each of them that it meets: next to an end of one
+interval there are points that belong to none of the others. The order need not be complete, so this
+does not follow from connectedness.
 
 ## Main results
 

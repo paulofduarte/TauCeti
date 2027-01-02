@@ -29,10 +29,12 @@ On the real line, the values of `MeasureTheory.Measure.cumulative` are those of 
 ## Main declarations
 
 * `MeasureTheory.Measure.cumulative`: the cumulative function, with values in the unit interval.
-* `MeasureTheory.Measure.cumulative_eq_cumulative_iff`: its fibres.
-* `MeasureTheory.Measure.continuous_cumulative`, `MeasureTheory.Measure.isQuotientMap_cumulative`:
-  its continuity, and the quotient map onto the unit interval, for a measure for which points are
-  null, on a linear order with a first countable order-closed topology.
+* `MeasureTheory.Measure.cumulative_eq_cumulative_iff`: its fibres, on a linear order with closed
+  intervals `Iic x` and measurable open sets.
+* `MeasureTheory.Measure.continuous_cumulative`: its continuity, for a measure for which points are
+  null, on a linear order with a first countable order-closed topology and measurable open sets.
+* `MeasureTheory.Measure.isQuotientMap_cumulative`: if moreover the space is compact, it is a
+  quotient map onto the unit interval.
 -/
 
 public section

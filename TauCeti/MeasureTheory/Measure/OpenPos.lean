@@ -79,9 +79,10 @@ set whose closure contains the point, for any measure positive on nonempty open 
 * `ContinuousOn.mapsTo_of_ae_mem`: a function continuous on an open set `U` with values almost
   everywhere on `U` in a closed set has all its values on `U` there. So the continuous
   representative of a function keeps constraints such as having values in a compact group.
-* `MeasureTheory.Measure.measure_compl_iUnion_Icc_inter_Ioc_eq_zero_iff`: the part of `(s, t]`
-  outside a locally finite family of pairwise disjoint closed intervals of a dense linear order is
-  null exactly when `s` and `t` lie in a common interval of the family.
+* `MeasureTheory.Measure.measure_compl_iUnion_Icc_inter_Ioc_eq_zero_iff`: on a dense linear order
+  with the order topology, for `s < t` and a measure positive on nonempty open sets, the part of
+  `(s, t]` outside a locally finite family of pairwise disjoint closed intervals is null exactly
+  when `s` and `t` lie in a common interval of the family.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
 * `MeasureTheory.ae_eq_top_of_discreteTopology`: on a discrete space, for a measure positive on
