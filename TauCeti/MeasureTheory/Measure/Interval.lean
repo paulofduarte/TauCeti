@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
@@ -47,6 +48,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
+* `MeasureTheory.Measure.continuous_measure_Iic`: the cumulative function of a finite atomless
+  measure is continuous.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
   measure to points with finite original cumulative mass makes its extended-valued cumulative
   function continuous, even in the presence of immediate right-hand explosion.
@@ -273,6 +276,19 @@ theorem measureReal_Ioc_eq_sub [LinearOrder α] [TopologicalSpace α] [ClosedIic
     μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
   rw [← Iic_sdiff_Iic, measureReal_sdiff (Iic_subset_Iic.2 hab) measurableSet_Iic hb]
 
+/-- On a linear order with a first countable order-closed topology and measurable open sets, the
+cumulative function `x ↦ μ (-∞, x]` of a finite atomless measure is continuous. -/
+theorem Measure.continuous_measure_Iic [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [FirstCountableTopology α] [OpensMeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
+    [NullSingletonClass μ] : Continuous fun x ↦ μ (Iic x) := by
+  refine continuous_iff_continuousAt.2 fun x ↦
+    tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (𝓝 x) measurableSet_Iic
+      (fun _ ↦ measurableSet_Iic) ?_
+  filter_upwards [μ.ae_ne x] with z hz
+  obtain h | h := lt_or_gt_of_ne hz
+  · filter_upwards [eventually_gt_nhds h] with y hy using iff_of_true hy.le h.le
+  · filter_upwards [eventually_lt_nhds h] with y hy using iff_of_false hy.not_ge h.not_ge
+
 section LinearOrder
 
 variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
@@ -418,10 +434,7 @@ theorem continuousOn_measure_Ico {b : α} (hfin : μ (Ico a b) ≠ ∞)
     by_cases ht : t ∈ Ico a b
     · exact measure_mono_null inter_subset_left (hatom t ht)
     · rw [singleton_inter_eq_empty.2 ht, measure_empty]⟩
-  have hcont : Continuous fun t ↦ ν (Iic t) := by
-    simpa only [measure_lt_top, ofPred_true, Measure.restrict_univ] using
-      ν.continuous_cumulative_restrict_lt_top
-  refine hcont.continuousOn.congr fun t ht ↦ ?_
+  refine ν.continuous_measure_Iic.continuousOn.congr fun t ht ↦ ?_
   dsimp only
   rw [← measure_congr (Iio_ae_eq_Iic (μ := ν)), Measure.restrict_apply measurableSet_Iio,
     inter_comm, Ico_inter_Iio, min_eq_right ht.2]

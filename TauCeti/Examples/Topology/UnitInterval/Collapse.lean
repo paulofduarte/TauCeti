@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Claude
 module
 
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Collapse
+import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.MeasureTheory.Measure.Cumulative.Collapse
 public import TauCeti.Topology.UnitInterval.Collapse
 
 /-!
@@ -35,8 +37,9 @@ theorem exists_collapsing_middle_third :
   let a : Unit → I := fun _ ↦ ⟨1 / 3, by norm_num, by norm_num⟩
   let b : Unit → I := fun _ ↦ ⟨2 / 3, by norm_num, by norm_num⟩
   have hd : Pairwise (Disjoint on fun i ↦ Icc (a i) (b i)) := Subsingleton.pairwise
-  have := unitInterval.isProbabilityMeasure_cond_compl_iUnion_Icc hd fun _ h ↦ by
-    simpa [a] using congrArg Subtype.val h.1
+  have hf : LocallyFinite fun i ↦ Icc (a i) (b i) := locallyFinite_of_finite _
+  have := (volume : Measure I).isProbabilityMeasure_cond_compl_iUnion_Icc hf hd fun _ h ↦
+    absurd (Subtype.coe_le_coe.2 (h.ge (mem_univ 0)).1) (by norm_num [a])
   have hab : ∀ i, a i ≤ b i := fun _ ↦ Subtype.coe_le_coe.1 <| by norm_num [a, b]
   have hq (t : I) : ((volume[|(⋃ i, Icc (a i) (b i))ᶜ]).cumulative t : ℝ) =
       (t - max (min (t : ℝ) (2 / 3) - 1 / 3) 0) * (3 / 2) := by
@@ -45,7 +48,7 @@ theorem exists_collapsing_middle_third :
   refine ⟨(volume[|(⋃ i, Icc (a i) (b i))ᶜ]).cumulative, Measure.isQuotientMap_cumulative _,
     Measure.monotone_cumulative _, fun s t hst ↦ ?_, fun t ht ↦ ?_, fun t ht ht' ↦ ?_,
     fun t ht ↦ ?_⟩
-  · rw [unitInterval.cumulative_cond_compl_iUnion_Icc_eq_iff hd hst]
+  · rw [Measure.cumulative_cond_compl_iUnion_Icc_eq_iff _ hf hd hst]
     simp [a, b, ← Subtype.coe_le_coe]
   · rw [hq, min_eq_left (by linarith), max_eq_right (by linarith)]
     ring
@@ -66,9 +69,9 @@ example : ¬ ∃ q : I → I, Surjective q ∧ Monotone q ∧
   (exists_collapsing_iff (a := fun _ : Unit ↦ 0) (b := fun _ ↦ 1) Subsingleton.pairwise).1 h ()
     ⟨rfl, rfl⟩
 
-/-- A map that is constant on each of two closed intervals with a common endpoint is constant on
-their union. So no map onto the unit interval is constant on `[0, 1/2]` and on `[1/2, 1]`:
-disjointness cannot be dropped from `TauCeti.exists_collapsing`. -/
+/-- A map of the unit interval to itself that is constant on `[0, m]` and on `[m, 1]` is not
+surjective. With `m = 1/2`, this shows that disjointness cannot be dropped from
+`TauCeti.exists_collapsing`. -/
 theorem not_surjective_of_const_on_halves {q : I → I} {m : I} (h₀ : ∀ t ≤ m, q t = q m)
     (h₁ : ∀ t, m ≤ t → q t = q m) : ¬ Surjective q := fun hs ↦ by
   have hc (t : I) : q t = q m := (le_total t m).elim (h₀ t) (h₁ t)

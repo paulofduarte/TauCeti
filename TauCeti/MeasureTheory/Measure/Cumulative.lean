@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.UnitInterval
-import Mathlib.MeasureTheory.Integral.Indicator
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -87,24 +87,16 @@ function of a probability measure identifies two points `x ≤ y` exactly when t
 is null. -/
 theorem cumulative_eq_cumulative_iff [ClosedIicTopology α] [OpensMeasurableSpace α] {x y : α}
     (hxy : x ≤ y) : μ.cumulative x = μ.cumulative y ↔ μ (Ioc x y) = 0 := by
-  rw [← Iic_sdiff_Iic, ← measureReal_eq_zero_iff,
-    measureReal_sdiff (Iic_subset_Iic.2 hxy) measurableSet_Iic, sub_eq_zero, Subtype.ext_iff,
-    coe_cumulative, coe_cumulative, eq_comm]
+  rw [← measureReal_eq_zero_iff, measureReal_Ioc_eq_sub hxy (measure_ne_top _ _), sub_eq_zero,
+    Subtype.ext_iff, coe_cumulative, coe_cumulative, eq_comm]
 
 variable [OrderClosedTopology α] [FirstCountableTopology α] [OpensMeasurableSpace α]
   [NullSingletonClass μ]
 
 /-- On a linear order with a first countable order-closed topology and measurable open sets, the
 cumulative function of a probability measure for which points are null is continuous. -/
-theorem continuous_cumulative : Continuous μ.cumulative := by
-  have hμ : Continuous fun x ↦ μ (Iic x) := continuous_iff_continuousAt.2 fun x ↦ by
-    refine tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure (𝓝 x) measurableSet_Iic
-      (fun _ ↦ measurableSet_Iic) ?_
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := μ) x)] with z hz
-    obtain h | h := lt_or_gt_of_ne hz
-    · filter_upwards [eventually_gt_nhds h] with y hy using iff_of_true hy.le h.le
-    · filter_upwards [eventually_lt_nhds h] with y hy using iff_of_false hy.not_ge h.not_ge
-  exact (hμ.ennreal_toReal fun _ ↦ measure_ne_top _ _).subtype_mk _
+theorem continuous_cumulative : Continuous μ.cumulative :=
+  (μ.continuous_measure_Iic.ennreal_toReal fun _ ↦ measure_ne_top _ _).subtype_mk _
 
 /-- On a linear order with a compact, first countable, order-closed topology and measurable open
 sets, the cumulative function of a probability measure for which points are null is a quotient map

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Order.Interval.Disjoint
 
 /-!
 # Consequences of positivity on open sets
@@ -78,6 +79,9 @@ set whose closure contains the point, for any measure positive on nonempty open 
 * `ContinuousOn.mapsTo_of_ae_mem`: a function continuous on an open set `U` with values almost
   everywhere on `U` in a closed set has all its values on `U` there. So the continuous
   representative of a function keeps constraints such as having values in a compact group.
+* `MeasureTheory.Measure.measure_compl_iUnion_Icc_inter_Ioc_eq_zero_iff`: the part of `(s, t]`
+  outside a locally finite family of pairwise disjoint closed intervals of a dense linear order is
+  null exactly when `s` and `t` lie in a common interval of the family.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
 * `MeasureTheory.ae_eq_top_of_discreteTopology`: on a discrete space, for a measure positive on
@@ -249,6 +253,34 @@ theorem _root_.ContinuousOn.le_of_ae_restrict_Ioo {α Y : Type*} [TopologicalSpa
   exact fun t ht ↦ (closure_minimal subset_rfl
     (hF.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic)
     (Icc_subset_closure_of_ae_restrict_Ioo hab hS ht)).2
+
+/-- On a dense linear order with the order topology, let `μ` be a measure that is positive on
+nonempty open sets. For `s < t`, the part of `(s, t]` outside a locally finite family of pairwise
+disjoint closed intervals is null if and only if `s` and `t` lie in a common interval of the
+family. -/
+theorem _root_.MeasureTheory.Measure.measure_compl_iUnion_Icc_inter_Ioc_eq_zero_iff {α ι : Type*}
+    [LinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] [MeasurableSpace α]
+    (μ : Measure α) [μ.IsOpenPosMeasure] {a b : ι → α}
+    (hf : LocallyFinite fun i ↦ Icc (a i) (b i))
+    (hd : Pairwise (Function.onFun Disjoint fun i ↦ Icc (a i) (b i))) {s t : α} (hst : s < t) :
+    μ ((⋃ i, Icc (a i) (b i))ᶜ ∩ Ioc s t) = 0 ↔ ∃ i, a i ≤ s ∧ t ≤ b i := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, hs, ht⟩ ↦ ?_⟩
+  · -- The open set `Ioo s t \ ⋃ i, Icc (a i) (b i)` is null, hence empty.
+    have hU : IsOpen ((⋃ i, Icc (a i) (b i))ᶜ ∩ Ioo s t) :=
+      (hf.isClosed_iUnion fun _ ↦ isClosed_Icc).isOpen_compl.inter isOpen_Ioo
+    have hsub : Ioo s t ⊆ ⋃ i, Icc (a i) (b i) := by
+      rw [← disjoint_compl_left_iff_subset, disjoint_iff_inter_eq_empty]
+      exact (hU.measure_eq_zero_iff μ).1 <|
+        measure_mono_null (inter_subset_inter_right _ Ioo_subset_Ioc_self) h
+    obtain ⟨m, hm⟩ := nonempty_Ioo.2 hst
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hsub hm)
+    have hIcc : Icc s t ⊆ Icc (a i) (b i) := closure_Ioo hst.ne ▸ closure_minimal
+      (ordConnected_Ioo.subset_Icc_of_subset_iUnion_Icc hf hd hsub ⟨m, hm, hi⟩) isClosed_Icc
+    exact ⟨i, (Icc_subset_Icc_iff hst.le).1 hIcc⟩
+  · have : (⋃ i, Icc (a i) (b i))ᶜ ∩ Ioc s t = ∅ :=
+      disjoint_iff_inter_eq_empty.1 <| disjoint_compl_left_iff_subset.2 <|
+        subset_iUnion_of_subset i (Ioc_subset_Icc_self.trans (Icc_subset_Icc hs ht))
+    rw [this, measure_empty]
 
 /-- Regular open sets are determined by their almost-everywhere classes for a measure positive
 on nonempty open sets. Regular openness is expressed by `interior (closure s) = s`; ordinary
