@@ -52,6 +52,8 @@ transporting the property back to a compact set from an image already known to b
   transfers in both directions along a map that is continuous and injective on the set. Carrying a
   Jordan curve forward (`image`) requires a Hausdorff codomain; carrying the property back from the
   image (`of_image`) requires a compact source set but no separation axiom on the ambient space.
+* `TauCeti.IsJordanCurve.image_of_isInducing` — the image of a Jordan curve under an inducing map
+  into any topological space is a Jordan curve.
 * `TauCeti.IsJordanCurve.image_homeomorph` and `TauCeti.isJordanCurve_image_homeomorph_iff` — being
   a Jordan curve is invariant under a homeomorphism of the ambient spaces; no separation axiom is
   needed.
@@ -170,22 +172,6 @@ theorem IsJordanCurve.of_image (hC : IsCompact C) {g : X → Y} (hg : Continuous
   have : T2Space (g '' C) := e.symm.t2Space
   exact ⟨(hC.imageHomeomorph hg hgi).trans e⟩
 
-/-- The image of a Jordan curve under a homeomorphism of the ambient spaces is a Jordan curve.
-Unlike `TauCeti.IsJordanCurve.image` this needs no separation axiom on the codomain, because
-`Homeomorph.image` supplies the homeomorphism onto the image outright. -/
-theorem IsJordanCurve.image_homeomorph (h : IsJordanCurve C) (e : X ≃ₜ Y) :
-    IsJordanCurve (e '' C) := by
-  obtain ⟨f⟩ := h
-  exact ⟨(e.image C).symm.trans f⟩
-
-/-- Being a Jordan curve is invariant under a homeomorphism of the ambient spaces. This is the
-characteristic form of `TauCeti.IsJordanCurve.image_homeomorph`: the backward direction is that
-lemma applied to `e.symm`, which no consumer then has to spell out. -/
-@[simp]
-theorem isJordanCurve_image_homeomorph_iff (e : X ≃ₜ Y) :
-    IsJordanCurve (e '' C) ↔ IsJordanCurve C :=
-  ⟨fun h => e.symm_image_image C ▸ h.image_homeomorph e.symm, fun h => h.image_homeomorph e⟩
-
 /-- A set homeomorphic to a Jordan curve is a Jordan curve. -/
 theorem IsJordanCurve.of_homeomorph {D : Set Y} (hD : IsJordanCurve D) (φ : D ≃ₜ C) :
     IsJordanCurve C := by
@@ -258,18 +244,41 @@ theorem _root_.Topology.IsInducing.isJordanCurve_range {f : Circle → X} (hf : 
     IsJordanCurve (range f) :=
   isJordanCurve_iff.2 ⟨hf.isEmbedding.toHomeomorph.symm⟩
 
+/-- **A Jordan curve is carried to a Jordan curve by an inducing map.** Unlike
+`TauCeti.IsJordanCurve.image` this needs no separation axiom on the codomain. The map need not be
+injective on the ambient space; it applies to the inclusion of a subspace and to the map from a
+space to its separation quotient. -/
+theorem IsJordanCurve.image_of_isInducing (h : IsJordanCurve C) {g : X → Y} (hg : IsInducing g) :
+    IsJordanCurve (g '' C) := by
+  obtain ⟨e⟩ := isJordanCurve_iff.1 h
+  rw [← range_jordanParam e, ← range_comp]
+  exact (hg.comp (isInducing_jordanParam e)).isJordanCurve_range
+
+/-- The image of a Jordan curve under a homeomorphism of the ambient spaces is a Jordan curve.
+This is the case of a homeomorphism in `TauCeti.IsJordanCurve.image_of_isInducing`. -/
+theorem IsJordanCurve.image_homeomorph (h : IsJordanCurve C) (e : X ≃ₜ Y) :
+    IsJordanCurve (e '' C) :=
+  h.image_of_isInducing e.isInducing
+
+/-- Being a Jordan curve is invariant under a homeomorphism of the ambient spaces. This is the
+characteristic form of `TauCeti.IsJordanCurve.image_homeomorph`: the backward direction is that
+lemma applied to `e.symm`, which no consumer then has to spell out. -/
+@[simp]
+theorem isJordanCurve_image_homeomorph_iff (e : X ≃ₜ Y) :
+    IsJordanCurve (e '' C) ↔ IsJordanCurve C :=
+  ⟨fun h => e.symm_image_image C ▸ h.image_homeomorph e.symm, fun h => h.image_homeomorph e⟩
+
 /-- **Jordan curves and inducing surjections.** If `g : X → Y` is surjective and `X` carries the
 topology induced by `g`, then `Y` contains no Jordan curve if and only if `X` contains none. The map
 need not be injective: it applies to the map from a space to its separation quotient. -/
 theorem _root_.Topology.IsInducing.forall_not_isJordanCurve_iff {g : X → Y} (hg : IsInducing g)
     (hgs : Function.Surjective g) :
     (∀ C : Set Y, ¬ IsJordanCurve C) ↔ ∀ C : Set X, ¬ IsJordanCurve C := by
-  refine ⟨fun h C hC ↦ ?_, fun h C hC ↦ ?_⟩ <;> obtain ⟨e⟩ := isJordanCurve_iff.1 hC
-  · exact h _ (hg.comp (isInducing_jordanParam e)).isJordanCurve_range
-  · -- lift the parametrization of the curve along a right inverse of `g`
-    have hr : g ∘ Function.surjInv hgs ∘ jordanParam e = jordanParam e := by
-      rw [← Function.comp_assoc, (Function.rightInverse_surjInv hgs).comp_eq_id, Function.id_comp]
-    exact h _ (hg.of_comp_iff.1 (hr ▸ isInducing_jordanParam e)).isJordanCurve_range
+  -- a right inverse of `g` is an embedding, so it carries the curves of `Y` to curves of `X`
+  have hr : IsEmbedding (Function.surjInv hgs) :=
+    .of_leftInverse_of_isInducing (Function.rightInverse_surjInv hgs) hg
+  exact ⟨fun h _ hC ↦ h _ (hC.image_of_isInducing hg),
+    fun h _ hC ↦ h _ (hC.image_of_isInducing hr.isInducing)⟩
 
 /-! ## The model curve: a circle in `ℂ` -/
 

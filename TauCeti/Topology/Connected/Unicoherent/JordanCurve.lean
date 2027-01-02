@@ -10,10 +10,11 @@ public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Topology.Arc.Separation
 
 /-!
-# Unicoherence of connected, locally path-connected Hausdorff spaces without Jordan curves
+# Unicoherence of connected, locally path-connected R₁ spaces without Jordan curves
 
-A connected, locally path-connected Hausdorff space that contains no Jordan curve is unicoherent.
-The converse is false: the plane is unicoherent and contains Jordan curves.
+A connected, locally path-connected R₁ space, for instance a connected, locally path-connected
+Hausdorff space, is unicoherent if it contains no Jordan curve. The converse is false: the plane is
+unicoherent and contains Jordan curves.
 
 No hypothesis can be dropped.
 
@@ -22,15 +23,15 @@ No hypothesis can be dropped.
   locally connected Hausdorff space contains no Jordan curve and is not locally path-connected. It
   is not unicoherent, since `[0, 1]` and the closed long ray meet in two points.
 * The interval `[-1, 1]` with two origins `0` and `0'` is connected, locally path-connected and
-  contains no Jordan curve, and it is not Hausdorff. It is not unicoherent, since the closed
+  contains no Jordan curve, and it is not R₁. It is not unicoherent, since the closed
   connected sets `[-1, 0] ∪ {0'}` and `[0, 1] ∪ {0'}` cover it and meet in the two origins, which
   form a discrete subspace.
 * The circle is not unicoherent.
 
 ## Main statements
 
-* `TauCeti.UnicoherentSpace.of_forall_not_isJordanCurve`: a connected, locally path-connected
-  Hausdorff space without Jordan curves is unicoherent.
+* `TauCeti.UnicoherentSpace.of_forall_not_isJordanCurve`: a connected, locally path-connected R₁
+  space without Jordan curves is unicoherent.
 
 ## References
 
@@ -46,11 +47,12 @@ public section
 
 namespace TauCeti
 
-/-- A connected, locally path-connected Hausdorff space that contains no Jordan curve is
-unicoherent. -/
-theorem UnicoherentSpace.of_forall_not_isJordanCurve {X : Type*} [TopologicalSpace X] [T2Space X]
+/-- A connected, locally path-connected R₁ space, for instance a connected, locally path-connected
+Hausdorff space, that contains no Jordan curve is unicoherent. -/
+theorem UnicoherentSpace.of_forall_not_isJordanCurve {X : Type*} [TopologicalSpace X] [R1Space X]
     [ConnectedSpace X] [LocallyPathConnectedSpace X] (h : ∀ C : Set X, ¬ IsJordanCurve C) :
     UnicoherentSpace X where
-  isPreconnected_inter _ _ _ _ hs ht _ := hs.inter_of_forall_not_isJordanCurve ht h
+  isPreconnected_inter _ _ hsc htc hs ht _ :=
+    forall_not_isJordanCurve_iff_forall_isClosed_isPreconnected_inter.1 h hsc htc hs ht
 
 end TauCeti
