@@ -15,12 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normal
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Normal
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace

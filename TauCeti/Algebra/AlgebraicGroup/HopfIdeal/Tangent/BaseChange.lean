@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
+import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -56,7 +58,10 @@ extension of scalars of one submodule of the Lie algebra of `Spec H`.
   subgroup is projective. No condition on `k → K` is needed.
 * `TauCeti.CommHopfAlgCat.tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`
   : the same statement for Lie algebras of derivations, with the Lie subalgebra
-  `LieSubalgebra.baseChange`.
+  `LieSubalgebra.baseChange`. `TauCeti.CommHopfAlgCat.map_baseChange_lieSubalgebra` states it as an
+  equality of submodules.
+* `TauCeti.CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal`: over fields, the Lie algebra
+  of a closed subgroup keeps its dimension under extension of scalars.
 * `TauCeti.HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff`: conversely, a closed
   subgroup whose coefficient-valued tangent vectors are the extension of scalars of a submodule of
   the Lie algebra has projective cotangent space.
@@ -334,5 +339,29 @@ theorem tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_if
     tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
     HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff, LieSubalgebra.mem_baseChange_iff,
     hJ, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+
+/-- **The Lie algebra of a base-changed closed subgroup is the extension of scalars of its Lie
+algebra**, as an equality of submodules. -/
+theorem map_baseChange_lieSubalgebra
+    (J : HopfIdeal k H) [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ J.toIdeal))] :
+    ((J.lieSubalgebra (B := k)).toSubmodule.baseChange K).map
+        (Derivation.tangentBaseChangeScalarLieEquiv k K H).toLinearEquiv.toLinearMap =
+      ((baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K)).toSubmodule := by
+  refine Submodule.map_equiv_eq_iff.mpr fun x ↦ ?_
+  rw [← LieSubalgebra.toSubmodule_baseChange, LieSubalgebra.mem_toSubmodule,
+    LieSubalgebra.mem_toSubmodule]
+  exact tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff J x
+
+/-- **The Lie algebra of a closed subgroup keeps its dimension under extension of the base
+field.** -/
+@[simp]
+theorem finrank_lieSubalgebra_baseChangeHopfIdeal {k : Type u} {K : Type w} [Field k] [Field K]
+    [Algebra k K] {H : _root_.CommHopfAlgCat.{v} k}
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] (J : HopfIdeal k H) :
+    Module.finrank K ((baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K)) =
+      Module.finrank k (J.lieSubalgebra (B := k)) := by
+  rw [← LieSubalgebra.finrank_toSubmodule, ← map_baseChange_lieSubalgebra,
+    LinearEquiv.finrank_map_eq, ← LieSubalgebra.toSubmodule_baseChange,
+    LieSubalgebra.finrank_toSubmodule, LieSubalgebra.finrank_baseChange]
 
 end TauCeti.CommHopfAlgCat

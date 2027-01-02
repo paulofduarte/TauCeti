@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
@@ -17,11 +18,10 @@ import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.JacobsonMorozov
 
@@ -55,6 +55,8 @@ the same Lie algebra, this is no condition on `N`.
 
 * `TauCeti.reductiveCommHopfAlgProperty.eq_zero_of_mem_center`: a nilpotent tangent vector in the
   centre of `Lie(G)` is zero.
+* `TauCeti.reductiveCommHopfAlgProperty.disjoint_lieSubalgebra_center_of_unipotent`: the Lie algebra
+  of a unipotent closed subgroup meets the centre of `Lie(G)` trivially.
 * `TauCeti.reductiveCommHopfAlgProperty.eq_zero_or_exists_isSl2Triple`: a nilpotent tangent vector
   is zero or the nilpositive element of an `sl₂` triple.
 * `TauCeti.reductiveCommHopfAlgProperty.exists_isSl2Triple_iff`: the nilpositive elements of `sl₂`
@@ -116,6 +118,21 @@ theorem eq_zero_of_mem_center (hH : reductiveCommHopfAlgProperty k H)
       χ.isGroupLikeElem_val).1 ?_).eq_zero
     rw [leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue]
     exact Derivation.exists_iterate_baseChange_eq_zero hN _
+
+/-- **The Lie algebra of a unipotent closed subgroup of a reductive group meets the centre of the
+Lie algebra trivially**, over a field of characteristic zero. The unipotent radical of a closed
+subgroup, for example of a Borel subgroup, is such a subgroup. -/
+theorem disjoint_lieSubalgebra_center_of_unipotent (hH : reductiveCommHopfAlgProperty k H)
+    {J : HopfIdeal k H}
+    (hJ : unipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj) :
+    Disjoint (J.lieSubalgebra (B := k)).toSubmodule
+      (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toSubmodule := by
+  refine Submodule.disjoint_def.mpr fun d hd hdc ↦ hH.eq_zero_of_mem_center ?_ hdc
+  rw [LieSubalgebra.mem_toSubmodule, HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  obtain ⟨d, rfl⟩ := hd
+  rw [HopfIdeal.quotientLieHom_apply]
+  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ d
+    (hJ.exists_iterate_leftInvariantDerivation_eq_zero d)
 
 /-- **The Jacobson–Morozov theorem for a reductive group.** A tangent vector at the identity of a
 reductive group whose left-invariant derivation is locally nilpotent is zero or the nilpositive

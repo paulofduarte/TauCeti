@@ -12,11 +12,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Data.Setoid.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # The Bruhat decomposition
@@ -87,26 +90,16 @@ theorem exists_mem_stabilizer_eq_mul_mul (hH : reductiveCommHopfAlgProperty k H)
         ∃ c ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k),
           g = b * n * c := by
   have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  -- Let `S` be a maximal torus of both `B` and `g B g⁻¹`. In `B`, move `S` to `T`, and `T` to
-  -- `g⁻¹ S g`.
-  obtain ⟨S, hS, hBS, hgBS⟩ := hH.exists_isMaximalTorus_le_le hB (hB.conjugate g)
+  -- Let `S` be a maximal torus of both `B` and `g B g⁻¹`. In `B`, move `S` to `T`. Then `T` lies in
+  -- both `B` and `b g B (b g)⁻¹`, that is, it fixes the cosets of `1` and of `b g`.
+  have hB' := (isBorel_iff_isBorelOverAlgClosed_baseChange k H.obj B).mpr hB.baseChange
+  obtain ⟨S, hS, hBS, hgBS⟩ := hH.exists_isMaximalTorus_le_le hB' (hB'.conjugate g)
   obtain ⟨b, hb, hbS⟩ := hS.exists_mem_quotientPointsSubgroup_conjugate_eq hI hBS hBI
-  obtain ⟨c, hc, hcI⟩ := hI.exists_mem_quotientPointsSubgroup_conjugate_eq (hS.conjugate g⁻¹) hBI
-    ((conjugate_le_iff_le_conjugate_inv B S g).mp hgBS)
-  refine ⟨b * g * c, ?_, b⁻¹, inv_mem hb, c⁻¹, inv_mem hc, by group⟩
-  rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, conjugate_mul, hcI,
-    conjugate_conjugate_inv, hbS]
-
-/-- A point normalizing a maximal torus and a Borel subgroup containing it lies in the torus. -/
-private theorem mem_quotientPointsSubgroup_of_conjugate_eq
-    (hH : reductiveCommHopfAlgProperty k H)
-    (hB : IsBorelOverAlgClosed k H B) (hI : IsMaximalTorus k H.obj I) (hBI : B ≤ I)
-    {n : WithConv (H →ₐ[k] k)} (hnI : I.conjugate n = I) (hnB : B.conjugate n = B) :
-    n ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus
-  rw [← hT] at hBI hnI ⊢
-  exact T.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self hH hB hBI hnI hnB
+  obtain ⟨n, hn, h⟩ := hI.exists_mem_stabilizer_smul_mk_eq (B := B) (g₁ := 1) (g₂ := b * g)
+    (by rwa [conjugate_one])
+    (by rw [conjugate_mul, ← hbS]; exact conjugate_mono b hgBS)
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, QuotientGroup.eq] at h
+  exact ⟨n, hn, b⁻¹, inv_mem hb, n⁻¹ * (b * g), h, by group⟩
 
 /-- **The Bruhat decomposition: uniqueness.** Let `B` be a Borel subgroup of a reductive group `G`
 over an algebraically closed field of characteristic zero, containing the maximal torus `T` cut out
@@ -143,14 +136,14 @@ theorem doubleCosetMk_eq_iff (hH : reductiveCommHopfAlgProperty k H)
   have hdB' := CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj le_sup_right _ hd
   -- So `d * b` lies in `B` and normalizes `T`, hence lies in `T`.
   have hdb : d * b ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k) :=
-    hH.mem_quotientPointsSubgroup_of_conjugate_eq hB hI hBI (by rw [conjugate_mul, hdI])
+    hH.mem_quotientPointsSubgroup_of_conjugate_eq_self hB hI hBI (by rw [conjugate_mul, hdI])
       (conjugate_eq_self_of_mem_quotientPointsSubgroup B (mul_mem hdB hb))
   -- Therefore `n' B n'⁻¹ = n B n⁻¹`.
   have hBB : B.conjugate (b * n * c) = B.conjugate n := by
     rw [← conjugate_eq_self_of_mem_quotientPointsSubgroup _ hdB', hn'B, ← conjugate_mul,
       conjugate_eq_self_of_mem_quotientPointsSubgroup _
         (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H.obj hnBI _ hdb)]
-  refine hH.mem_quotientPointsSubgroup_of_conjugate_eq hB hI hBI ?_ ?_
+  refine hH.mem_quotientPointsSubgroup_of_conjugate_eq_self hB hI hBI ?_ ?_
   · rw [conjugate_mul, hn', ← hn, conjugate_inv_conjugate, hn]
   · rw [conjugate_mul, hBB, conjugate_inv_conjugate]
 
@@ -197,7 +190,7 @@ private theorem surjective_doubleCosetMk_normalizerPoints
 maximal torus `T` of a reductive group `G` and the double cosets of a Borel subgroup `B` containing
 `T`, over an algebraically closed field of characteristic zero. It sends the class of a point `n` of
 the normalizer of `T` to `B(k) n B(k)`; see
-`TauCeti.SplitMaximalTorus.weylGroupEquivDoubleCoset_normalizerCharacterHom`. -/
+`TauCeti.SplitMaximalTorus.weylGroupEquivDoubleCoset_normalizerQuotientCentralizerEquiv`. -/
 noncomputable def weylGroupEquivDoubleCoset (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (of k H)) {B : HopfIdeal k H}
     (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal) :
@@ -214,20 +207,16 @@ noncomputable def weylGroupEquivDoubleCoset (T : SplitMaximalTorus k H r)
 /-- The bijection of the Bruhat decomposition sends the class of a point `n` of the normalizer of
 `T` to the double coset `B(k) n B(k)`. -/
 @[simp]
-theorem weylGroupEquivDoubleCoset_normalizerCharacterHom (T : SplitMaximalTorus k H r)
+theorem weylGroupEquivDoubleCoset_normalizerQuotientCentralizerEquiv (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (of k H)) {B : HopfIdeal k H}
     (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal)
-    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective)
-    (hn : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n ∈
-      BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
-    T.weylGroupEquivDoubleCoset hH hB hBT ⟨_, hn⟩ =
+    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
+    T.weylGroupEquivDoubleCoset hH hB hBT
+        (BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective (QuotientGroup.mk n)) =
       DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n := by
-  have h : (BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective).symm.toEquiv ⟨_, hn⟩ =
-      QuotientGroup.mk n :=
-    (MulEquiv.symm_apply_eq _).mpr (Subtype.ext
-      (BialgHom.coe_normalizerQuotientCentralizerEquiv_mk _ T.surjective n).symm)
-  rw [weylGroupEquivDoubleCoset, Equiv.trans_apply, h]
+  rw [weylGroupEquivDoubleCoset, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    MulEquiv.symm_apply_apply]
   exact Setoid.surjectiveKerEqEquiv_apply_mk ..
 
 /-- The inverse of the bijection of the Bruhat decomposition sends the double coset `B(k) n B(k)` of
@@ -240,10 +229,9 @@ theorem weylGroupEquivDoubleCoset_symm_mk (T : SplitMaximalTorus k H r)
     (T.weylGroupEquivDoubleCoset hH hB hBT).symm
         (DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
           (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n) =
-      ⟨BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n,
-        (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr ⟨n, rfl⟩⟩ :=
+      BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective (QuotientGroup.mk n) :=
   (Equiv.symm_apply_eq _).mpr
-    (T.weylGroupEquivDoubleCoset_normalizerCharacterHom hH hB hBT n _).symm
+    (T.weylGroupEquivDoubleCoset_normalizerQuotientCentralizerEquiv hH hB hBT n).symm
 
 /-- **The Bruhat cell of a rational point.** The inverse of the bijection of the Bruhat
 decomposition sends the double coset of `g` to the class of a point `n` of the normalizer of `T`
@@ -251,18 +239,16 @@ exactly when `g` lies in `B(k) n B(k)`. -/
 theorem weylGroupEquivDoubleCoset_symm_mk_eq_iff (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (of k H)) {B : HopfIdeal k H}
     (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal)
-    (g : WithConv (H →ₐ[k] k)) (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective)
-    (hn : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n ∈
-      BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    (g : WithConv (H →ₐ[k] k)) (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
     (T.weylGroupEquivDoubleCoset hH hB hBT).symm
         (DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
-          (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) g) = ⟨_, hn⟩ ↔
+          (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) g) =
+        BialgHom.normalizerQuotientCentralizerEquiv _ T.surjective (QuotientGroup.mk n) ↔
       g ∈ DoubleCoset.doubleCoset (n : WithConv (H →ₐ[k] k))
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
         (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) := by
-  rw [Equiv.symm_apply_eq, weylGroupEquivDoubleCoset_normalizerCharacterHom, eq_comm,
-    DoubleCoset.eq, DoubleCoset.mem_doubleCoset]
-  simp only [SetLike.mem_coe]
+  rw [Equiv.symm_apply_eq, weylGroupEquivDoubleCoset_normalizerQuotientCentralizerEquiv,
+    doubleCosetMk_eq_mk_iff_mem]
 
 end SplitMaximalTorus
 

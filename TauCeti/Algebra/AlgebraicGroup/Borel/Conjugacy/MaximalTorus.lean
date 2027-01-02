@@ -7,18 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
@@ -78,10 +76,10 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
   a maximal torus in it are conjugate, by a point of any closed subgroup containing both.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
   exactly the conjugates of any one of them.
-* `TauCeti.HopfIdeal.IsMaximalTorus.finrank_lieSubalgebra_eq`: the Lie algebras of any two maximal
-  tori have the same dimension.
-* `TauCeti.HopfIdeal.IsMaximalTorus.of_finrank_lieSubalgebra_le`: a torus whose dimension is at
-  least that of a maximal torus is maximal.
+* `TauCeti.HopfIdeal.IsMaximalTorus.finrank_lieSubalgebra_eq`: over any field, the Lie algebras of
+  any two geometrically maximal tori have the same dimension.
+* `TauCeti.HopfIdeal.IsMaximalTorus.of_finrank_lieSubalgebra_le`: over any field, a torus whose
+  dimension is at least that of a geometrically maximal torus is maximal.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
@@ -188,23 +186,24 @@ theorem IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate (hI : IsMaximalTor
   ⟨fun hJ ↦ (hI.exists_conjugate_eq hJ).imp fun _ hg ↦ hg.symm,
     fun ⟨g, hg⟩ ↦ hg ▸ hI.conjugate g⟩
 
-/-- The Lie algebras of any two maximal tori have the same dimension. -/
-theorem IsMaximalTorus.finrank_lieSubalgebra_eq (hI : IsMaximalTorus k H.obj I)
-    (hJ : IsMaximalTorus k H.obj J) :
+/-- The case of an algebraically closed field, where the two tori are conjugate. -/
+private theorem IsMaximalTorus.finrank_lieSubalgebra_eq_of_isAlgClosed
+    (hI : IsMaximalTorus k H.obj I) (hJ : IsMaximalTorus k H.obj J) :
     Module.finrank k (I.lieSubalgebra (B := k)) = Module.finrank k (J.lieSubalgebra (B := k)) := by
   obtain ⟨g, rfl⟩ := hI.exists_conjugate_eq hJ
   exact (I.finrank_lieSubalgebra_conjugate g).symm
 
-/-- A torus whose Lie algebra has at least the dimension of the Lie algebra of a maximal torus is
-itself a maximal torus. -/
-theorem IsMaximalTorus.of_finrank_lieSubalgebra_le (hI : IsMaximalTorus k H.obj I)
+/-- The case of an algebraically closed field: a maximal torus containing the given one has the same
+Lie algebra. -/
+private theorem IsMaximalTorus.of_finrank_lieSubalgebra_le_of_isAlgClosed
+    (hI : IsMaximalTorus k H.obj I)
     (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
     (hle : Module.finrank k (I.lieSubalgebra (B := k)) ≤
       Module.finrank k (J.lieSubalgebra (B := k))) : IsMaximalTorus k H.obj J := by
   obtain ⟨S, hSJ, hS⟩ := exists_isMaximalTorus_le H hJ
   have : Algebra.Smooth k (CommHopfAlgCat.quotient H.obj J) :=
     (smoothCommHopfAlgProperty_iff _).mp (hJ.smooth k _)
-  rw [← hS.finrank_lieSubalgebra_eq hI, ← LieSubalgebra.finrank_toSubmodule,
+  rw [← hS.finrank_lieSubalgebra_eq_of_isAlgClosed hI, ← LieSubalgebra.finrank_toSubmodule,
     ← LieSubalgebra.finrank_toSubmodule] at hle
   have hLie : J.lieSubalgebra (B := k) = S.lieSubalgebra (B := k) :=
     LieSubalgebra.toSubmodule_injective (Submodule.eq_of_le_of_finrank_le
@@ -212,6 +211,45 @@ theorem IsMaximalTorus.of_finrank_lieSubalgebra_le (hI : IsMaximalTorus k H.obj 
   obtain rfl : S = J := eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
     (hS.torus.geometricallyConnected k _) hSJ hLie.ge
   exact hS
+
+section GeometricTorus
+
+omit [IsAlgClosed k]
+
+variable {K : Type u} [Field K] [Algebra k K] [IsAlgClosed K]
+
+/-- **The Lie algebras of any two geometrically maximal tori have the same dimension.** The tori are
+defined over an arbitrary field `k` and assumed to be maximal over an algebraically closed extension
+`K` of it. In characteristic zero every maximal torus is, by
+`TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_charZero`. -/
+theorem IsMaximalTorus.finrank_lieSubalgebra_eq
+    (hI : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I))
+    (hJ : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J)) :
+    Module.finrank k (I.lieSubalgebra (B := k)) = Module.finrank k (J.lieSubalgebra (B := k)) := by
+  rw [← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := K) I,
+    ← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := K) J]
+  exact IsMaximalTorus.finrank_lieSubalgebra_eq_of_isAlgClosed
+    (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H) hI hJ
+
+/-- **A torus whose Lie algebra has at least the dimension of that of a geometrically maximal torus
+is itself a maximal torus.** Only the torus cut out by `I` is assumed to be maximal over an
+algebraically closed extension `K` of the field `k`. -/
+theorem IsMaximalTorus.of_finrank_lieSubalgebra_le
+    (hI : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I))
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hle : Module.finrank k (I.lieSubalgebra (B := k)) ≤
+      Module.finrank k (J.lieSubalgebra (B := k))) : IsMaximalTorus k H.obj J := by
+  rw [← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := K) I,
+    ← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := K) J] at hle
+  exact isMaximalTorus_of_baseChange J _ (.refl _) hJ (map_id _) <|
+    IsMaximalTorus.of_finrank_lieSubalgebra_le_of_isAlgClosed
+      (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H) hI
+      (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal K hJ) hle
+
+end GeometricTorus
 
 omit [IsAlgClosed k] in
 /-- **The normalizer of a maximal torus permutes transitively the Borel subgroups containing it.**

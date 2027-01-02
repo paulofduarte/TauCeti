@@ -7,49 +7,52 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.MultiplicativeType
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Connected solvable closed subgroups and their diagonalizable subgroups
 
-Let `B` be a closed subgroup of an affine group `G` over an algebraically closed field, and let `T`
-be a maximal torus of `G` contained in `B`. Then `T` is a maximal torus of `B`. When `B` is
-smooth, connected and solvable, `B` is the semidirect product of its
-unipotent radical `N` and `T`. This file records what this says about the Lie algebras of `N`, `T`
-and `B` inside `Lie G`: `Lie B` is spanned by `Lie N` and `Lie T`. These two meet trivially by
+Let `B` be a smooth connected solvable closed subgroup of an affine group `G` over a perfect field
+`k`, where connectedness and solvability are tested over an algebraic closure. Let `N` be the
+unipotent radical of `B`. Then `B` modulo `N` is a torus, so `N` contains every unipotent closed
+subgroup of `B`.
+
+Let `T` be a torus in `B` that is a maximal torus of `B` over an algebraically closed extension of
+`k`. Over this extension `B` is the semidirect product of `N` and `T`. This file records what this
+says about the Lie algebras of `N`, `T` and `B` inside `Lie G`, over `k` itself: `Lie B` is spanned
+by `Lie N` and `Lie T`. If `T` is split, these two meet trivially by
 `TauCeti.HopfIdeal.disjoint_lieSubalgebra_unipotentRadical`, so the sum is direct.
 
-Let now `D` be a diagonalizable closed subgroup of `B`. A rational point of `B` that
-normalizes `D` centralizes it: every function on `D` extends to a class function on `B`, because `B`
-modulo its unipotent radical is commutative. Applied over an algebraic closure, this shows that over
-any field a rational point of a smooth connected solvable closed subgroup `B` centralizes each
-closed subgroup of `B` of multiplicative type that it normalizes, in particular each torus.
+Let now `k` be algebraically closed and let `D` be a diagonalizable closed subgroup of `B`. A
+rational point of `B` that normalizes `D` centralizes it: every function on `D` extends to a class
+function on `B`, because `B` modulo its unipotent radical is commutative. Applied over an algebraic
+closure, this shows that over any field a rational point of a smooth connected solvable closed
+subgroup `B` centralizes each closed subgroup of `B` of multiplicative type that it normalizes, in
+particular each torus.
 
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top`:
-  `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable.
+  `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable, over a perfect field.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
-  `Lie N + Lie T = Lie B`.
-* `TauCeti.HopfIdeal.unipotentRadical_le_of_unipotent`: `N` contains every unipotent closed
-  subgroup of `B`, smooth or not.
+  `Lie N + Lie T = Lie B`, over a perfect field.
+* `TauCeti.HopfIdeal.unipotentRadical_le_of_unipotent`: over a perfect field, `N` contains
+  every unipotent closed subgroup of `B`, smooth or not.
 * `BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`:
   `N_B(D) = Z_B(D)` on rational points.
 * `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType`: over any
@@ -65,6 +68,7 @@ closed subgroup of `B` of multiplicative type that it normalizes, in particular 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 universe u
 
@@ -74,13 +78,12 @@ namespace HopfIdeal
 
 open FiniteTypeCommHopfAlgCat
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
-  {B J : HopfIdeal k G}
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {B J : HopfIdeal k G}
 
-/-- **The Lie algebra of a smooth connected solvable group is spanned by those of its unipotent
-radical and of a maximal torus.** -/
-theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top
-    [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
+/-- The case of an algebraically closed field, where the torus maps isomorphically onto the quotient
+by the unipotent radical. -/
+private theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top_of_isAlgClosed
+    [IsAlgClosed k] [IsReduced G] [ConnectedSpace (PrimeSpectrum G)]
     [Group.IsSolvable (WithConv (G →ₐ[k] k))] (hJ : IsMaximalTorus k G.obj J) :
     ((unipotentRadicalDefiningIdeal G).lieSubalgebra (B := k)).toSubmodule ⊔
       (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
@@ -89,15 +92,46 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top
     (isNormal_unipotentRadicalDefiningIdeal G)).lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso J
   rwa [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
 
-/-- **The Lie algebra of a smooth connected solvable closed subgroup is spanned by those of its
-unipotent radical and of a maximal torus.** The torus cut out by `J` need only be maximal in the
-closed subgroup cut out by `B`; a maximal torus of `G` contained in `B` is one, by
-`TauCeti.HopfIdeal.IsMaximalTorus.map_of_le`. -/
+variable [PerfectField k]
+
+section GeometricTorus
+
+variable {K : Type u} [Field K] [Algebra k K] [IsAlgClosed K]
+
+/-- **The Lie algebra of a smooth connected solvable group over a perfect field is spanned by those
+of its unipotent radical and of a maximal torus.** The torus is assumed to be maximal over an
+algebraically closed extension `K` of the field `k`. In characteristic zero every maximal torus is,
+by `TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_charZero`. -/
+theorem IsMaximalTorus.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top [Algebra.Smooth k G]
+    (hconn : geometricallyConnectedCommHopfAlgProperty k G.obj)
+    (hsolv : geometricallySolvablePointsCommHopfAlgProperty k G.obj)
+    (hJ : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) G.obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J)) :
+    ((unipotentRadicalDefiningIdeal G).lieSubalgebra (B := k)).toSubmodule ⊔
+      (J.lieSubalgebra (B := k)).toSubmodule = ⊤ := by
+  let GK := FiniteTypeCommHopfAlgCat.baseChange (K := K) G
+  have : IsReduced GK := isReduced_of_smooth K (K ⊗[k] G)
+  have : ConnectedSpace (PrimeSpectrum GK) :=
+    (geometricallyConnectedCommHopfAlgProperty.baseChange k K _ hconn).connectedSpace
+  have : Group.IsSolvable (WithConv (GK →ₐ[K] K)) :=
+    (geometricallySolvablePointsCommHopfAlgProperty.baseChange G.obj hsolv).isSolvable
+  have h := hJ.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top_of_isAlgClosed (G := GK)
+  -- Over a perfect field all three Lie algebras commute with the extension of scalars.
+  rw [← baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField,
+    ← CommHopfAlgCat.map_baseChange_lieSubalgebra, ← CommHopfAlgCat.map_baseChange_lieSubalgebra,
+    ← Submodule.map_sup, ← Submodule.baseChange_sup, Submodule.map_eq_top_iff] at h
+  exact Submodule.baseChange_injective (A := K) (h.trans (Submodule.baseChange_top ..).symm)
+
+/-- **The Lie algebra of a smooth connected solvable closed subgroup over a perfect field is spanned
+by those of its unipotent radical and of a maximal torus.** The torus cut out by `J` need only be
+maximal in the closed subgroup cut out by `B`, over an algebraically closed extension `K` of the
+field `k`. This holds for a torus that is maximal in `G` over `K`, by
+`TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le`. -/
 theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-    [IsReduced (quotient G B)] [ConnectedSpace (PrimeSpectrum (quotient G B))]
-    [Group.IsSolvable (WithConv (quotient G B →ₐ[k] k))]
-    (hJ : IsMaximalTorus k (quotient G B).obj
-      (J.map (Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal))) (hBJ : B ≤ J) :
+    (hB : IsBorelCandidate k G B)
+    (hJ : IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) (quotient G B).obj)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
+        (J.map (Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal)))) (hBJ : B ≤ J) :
     (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule ⊔
       (J.lieSubalgebra (B := k)).toSubmodule = (B.lieSubalgebra (B := k)).toSubmodule := by
   let π := Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal
@@ -110,25 +144,34 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
   have hT : J.lieSubalgebra (B := k) =
       ((J.map π).lieSubalgebra (B := k)).map (derivationCompLieHom (B := k) π) := by
     rw [← lieSubalgebra_comapOfSurjective _ π hπ, comapOfSurjective_map_mkBialgHom hBJ]
-  have hB : B.lieSubalgebra (B := k) = (derivationCompLieHom (B := k) π).range := by
+  have hB' : B.lieSubalgebra (B := k) = (derivationCompLieHom (B := k) π).range := by
     rw [← π.lieSubalgebra_kerOfSurjective hπ, kerOfSurjective_mkBialgHom]
+  have : Algebra.Smooth k (quotient G B) := (smoothCommHopfAlgProperty_iff _).mp hB.smooth
   have h := hJ.lieSubalgebra_unipotentRadicalDefiningIdeal_sup_eq_top (G := quotient G B)
-  rw [hN, hT, hB, LieSubalgebra.map_toSubmodule, LieSubalgebra.map_toSubmodule,
+    hB.geometricallyConnected hB.geometricallySolvable
+  rw [hN, hT, hB', LieSubalgebra.map_toSubmodule, LieSubalgebra.map_toSubmodule,
     ← Submodule.map_sup, h, Submodule.map_top, LieHom.range_toSubmodule]
 
-/-- **The unipotent radical of a smooth connected solvable closed subgroup contains every
-unipotent closed subgroup of it**, smooth or not. In Hopf ideal order, `B ≤ J` says that the
-subgroup cut out by `J` lies in the one cut out by `B`. -/
-theorem unipotentRadical_le_of_unipotent
-    [IsReduced (quotient G B)] [ConnectedSpace (PrimeSpectrum (quotient G B))]
-    [Group.IsSolvable (WithConv (quotient G B →ₐ[k] k))] (hBJ : B ≤ J)
+end GeometricTorus
+
+/-- **The unipotent radical of a smooth connected solvable closed subgroup over a perfect field
+contains every unipotent closed subgroup of it**, smooth or not: the quotient by the unipotent
+radical is a torus, so a unipotent group maps trivially to it. In Hopf ideal order, `B ≤ J` says
+that the subgroup cut out by `J` lies in the one cut out by `B`. -/
+theorem unipotentRadical_le_of_unipotent (hB : IsBorelCandidate k G B) (hBJ : B ≤ J)
     (hJ : unipotentCommHopfAlgProperty k (quotient G J).obj) : B.unipotentRadical ≤ J := by
-  intro x hx
-  rw [mem_unipotentRadical, unipotentRadicalDefiningIdeal_eq_characterKernelIdeal] at hx
-  have h := hJ.characterKernelIdeal_toIdeal_le_ker
-    (CommHopfAlgCat.quotientMapOfLe G.obj hBJ).hom hx
-  rw [← mem_toIdeal, ← CommHopfAlgCat.mkQuotient_ker G.obj J, RingHom.mem_ker]
-  simpa using h
+  have : Algebra.Smooth k (quotient G B) := (smoothCommHopfAlgProperty_iff _).mp hB.smooth
+  have hT := torus_coinvariants_unipotentRadical_of_perfectField (quotient G B)
+    hB.geometricallyConnected hB.geometricallySolvable
+  let ι := CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal (quotient G B))
+  let q := CommHopfAlgCat.quotientMapOfLe G.obj hBJ
+  have h : (CommHopfAlgCat.kernelHopfIdeal ι).toIdeal ≤ RingHom.ker q.hom.toAlgHom.toRingHom :=
+    (CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff ι q.hom.toAlgHom).mpr <| AlgHom.ext fun x ↦
+      hJ.apply_eq_algebraMap_counit_of_multiplicativeType (hT.multiplicativeType k _) (ι ≫ q).hom x
+  rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
+  rw [unipotentRadical_def]
+  exact CommHopfAlgCat.Hom.comapOfSurjective_le_of_comp_eq_mkQuotient _ _ J q
+    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe G.obj hBJ) _ h
 
 end HopfIdeal
 
@@ -202,8 +245,6 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPoints
 end BialgHom
 
 namespace TauCeti
-
-open scoped TensorProduct
 
 namespace HopfIdeal
 

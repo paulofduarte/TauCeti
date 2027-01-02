@@ -6,16 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
-public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
-import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 import TauCeti.RingTheory.KrullDimension.Quotient
 
@@ -44,7 +41,7 @@ the solvable base case of the completeness of `G/B`
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.ringKrullDim_quotient_le`: the dimension bound for
   arbitrary closed subgroups with solvable rational points.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.finrank_lieSubalgebra_eq`: the Lie algebras of any two
+* `TauCeti.HopfIdeal.IsBorel.finrank_lieSubalgebra_eq`: over any field, the Lie algebras of any two
   Borel subgroups have the same dimension.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq`: a Borel
   candidate is a Borel subgroup exactly when it has the dimension of one.
@@ -116,12 +113,17 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
         (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)
 
 omit [IsAlgClosed k] in
-/-- The Lie algebras of any two Borel subgroups have the same dimension. -/
-theorem IsBorelOverAlgClosed.finrank_lieSubalgebra_eq {B C : HopfIdeal k H}
-    (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) :
+/-- **The Lie algebras of any two Borel subgroups have the same dimension.** The field is arbitrary,
+and the two subgroups need only be conjugate over its algebraic closure. -/
+theorem IsBorel.finrank_lieSubalgebra_eq {B C : HopfIdeal k H} (hB : IsBorel k H.obj B)
+    (hC : IsBorel k H.obj C) :
     Module.finrank k (B.lieSubalgebra (B := k)) = Module.finrank k (C.lieSubalgebra (B := k)) := by
-  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hC
-  exact (B.finrank_lieSubalgebra_conjugate g).symm
+  have hB' := (isBorel_iff_isBorelOverAlgClosed_baseChange k H.obj B).mp hB
+  have hC' := (isBorel_iff_isBorelOverAlgClosed_baseChange k H.obj C).mp hC
+  obtain ⟨g, hg⟩ := hB'.exists_conjugate_eq hC'
+  rw [← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := AlgebraicClosure k) B,
+    ← CommHopfAlgCat.finrank_lieSubalgebra_baseChangeHopfIdeal (K := AlgebraicClosure k) C, ← hg]
+  exact (finrank_lieSubalgebra_conjugate _ g).symm
 
 omit [IsAlgClosed k] in
 /-- **Borel subgroups are the Borel candidates of maximal dimension.** Over an algebraically closed

@@ -10,10 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
-import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.WithConv
 import TauCeti.RingTheory.Derivation.Logarithmic
-import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # The gauge action of exponential points

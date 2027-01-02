@@ -7,16 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
@@ -124,6 +122,25 @@ theorem lieSubalgebra_eq_sup_iSup_isPositiveRoot
   · rw [Submodule.map_le_iff_le_comap]
     exact iSup₂_le fun α hα x hx ↦ ((T.isPositiveRoot_iff B α).mp hα).2 x hx
 
+/-- The Lie algebra of a connected solvable closed subgroup is the sum of those of its unipotent
+radical and of the torus. -/
+private theorem lieSubalgebra_unipotentRadical_sup_definingIdeal
+    (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal)
+    [ConnectedSpace (PrimeSpectrum
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B))]
+    [Group.IsSolvable (WithConv
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))] :
+    ((HopfIdeal.unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B).lieSubalgebra
+      (B := k)).toSubmodule ⊔ (T.definingIdeal.lieSubalgebra (B := k)).toSubmodule =
+      (B.lieSubalgebra (B := k)).toSubmodule :=
+  HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
+    (G := FiniteTypeCommHopfAlgCat.of k H)
+    (.mk (smoothCommHopfAlgProperty_of_charZero k _)
+      (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k _)
+      (geometricallySolvablePointsCommHopfAlgProperty_of_isAlgClosed _))
+    (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le (H := FiniteTypeCommHopfAlgCat.of k H)
+      (T.isMaximalTorus_definingIdeal.baseChange k) hBT) hBT
+
 /-- The root space of a positive root of a connected solvable closed subgroup lies in the Lie
 algebra of its unipotent radical. -/
 theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
@@ -150,13 +167,9 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
       T.definingIdeal.lieSubalgebra (B := k) := by
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range]
     exact ⟨e, derivationCompLieHom_apply _ _⟩
-  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B) :=
-    HopfAlgebra.isReduced_of_charZero k _
-  have hsup := HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-    (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.IsMaximalTorus.map_of_le
-      (H := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT) hBT
   -- Write the root vector as `n + t`; then `α(τ) • x = [τ, n]` since the torus is abelian.
-  obtain ⟨n, hn, t, ht, hnt⟩ := Submodule.mem_sup.mp (hsup.ge (hαB x hx))
+  obtain ⟨n, hn, t, ht, hnt⟩ := Submodule.mem_sup.mp
+    ((T.lieSubalgebra_unipotentRadical_sup_definingIdeal hBT).ge (hαB x hx))
   rw [← hnt, lie_add, T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal hτ ht, add_zero, hnt] at hbr
   have hmem := HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical
     (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.lieSubalgebra_antitone hBT hτ) hn
@@ -222,11 +235,7 @@ theorem lieSubalgebra_unipotentRadical
       (G := FiniteTypeCommHopfAlgCat.of k H) B
       (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)).eq_bot]
     exact bot_le
-  · have : IsReduced (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B) :=
-      HopfAlgebra.isReduced_of_charZero k _
-    rw [HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-      (G := FiniteTypeCommHopfAlgCat.of k H) (HopfIdeal.IsMaximalTorus.map_of_le
-        (H := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT) hBT,
+  · rw [T.lieSubalgebra_unipotentRadical_sup_definingIdeal hBT,
       T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT, sup_comm]
 
 end SplitMaximalTorus

@@ -12,18 +12,15 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
 /-!
@@ -37,7 +34,8 @@ and of the Lie algebra of `T`.
 
 The first statement has consequences for closed subgroups of `G`, which need no further extension of
 scalars. If a cocharacter `ψ` of `T` is regular, that is, `⟨α, ψ⟩ ≠ 0` for every root `α`, then its
-centralizer `Z(ψ)` is connected with Lie algebra `Lie T`, so it is `T`. A central closed subgroup of
+centralizer `Z(ψ)` is connected with Lie algebra `Lie T`, so it is `T`. Hence `T` is its own
+centralizer. A central closed subgroup of
 `G` centralizes `ψ`, so it is contained in `T`. In particular `T` contains the centre of `G`, so
 `Lie T` contains the centre of `Lie G`.
 
@@ -59,6 +57,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
   is `ad`-semisimple.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `T` is the
   centralizer of each of its regular cocharacters.
+* `TauCeti.SplitMaximalTorus.normalizerCharacterHom_eq_one_iff`: a rational point normalizing `T`
+  acts trivially on the characters of `T` exactly when it lies in `T`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`: `T` contains every central closed
   subgroup of `G`.
 * `TauCeti.SplitMaximalTorus.center_le_lieSubalgebra_definingIdeal`: `Lie T` contains the centre of
@@ -285,6 +285,26 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
   have := hH.geometricallyConnected.connectedSpace
   exact T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem
     (fun _ ↦ (T.mem_adjointWeightSpace_one_iff hH).mp) hψ
+
+omit [IsAlgClosed k] in
+/-- **A split maximal torus of a reductive group is its own centralizer**, on rational points over a
+field of characteristic zero: a rational point of the normalizer of `T` acts trivially on the
+characters of `T` exactly when it lies in `T`. -/
+theorem normalizerCharacterHom_eq_one_iff
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r)
+    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
+    BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n = 1 ↔
+      (n : WithConv (H →ₐ[k] k)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H T.definingIdeal (CommAlgCat.of k k) := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  obtain ⟨ψ, hψ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  -- The centralizer of `T` is `Z(ψ) = T`.
+  rw [← T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
+    BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
+  exact BialgHom.normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker _ T.surjective n
 
 omit [IsAlgClosed k] in
 /-- **A split maximal torus of a reductive group contains every central closed subgroup**, over a

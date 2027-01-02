@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.TraceForm
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Map
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
@@ -21,8 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Characteristic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Image
-import TauCeti.Algebra.Lie.Subalgebra.Normalizer
-import TauCeti.Algebra.Lie.TraceForm
+import TauCeti.Algebra.Lie.TraceForm.Normalizer
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -290,22 +287,17 @@ theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical {B : HopfIdeal
     {x y : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hx : x ∈ B.lieSubalgebra (B := k))
     (hy : y ∈ B.unipotentRadical.lieSubalgebra (B := k)) :
     killingForm k (Derivation k G (Bialgebra.CounitAlgebra k G k)) x y = 0 := by
-  have hle : B.lieSubalgebra (B := k) ≤ (B.unipotentRadical.lieSubalgebra (B := k)).normalizer :=
-    fun z hz ↦ (LieSubalgebra.mem_normalizer_iff _ _).mpr fun w hw ↦
-      lie_mem_lieSubalgebra_unipotentRadical hz hw
-  let I := LieSubalgebra.idealOfLeNormalizer hle
   have hU := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
     B.smoothUnipotent_unipotentRadical).2
-  have : LieModule.IsNilpotent I (Derivation k G (Bialgebra.CounitAlgebra k G k)) := by
+  have : LieModule.IsNilpotent (B.unipotentRadical.lieSubalgebra (B := k))
+      (Derivation k G (Bialgebra.CounitAlgebra k G k)) := by
     rw [LieModule.isNilpotent_iff_forall' (R := k)]
-    -- By definition, an element of `I` acts on `Lie G` by the adjoint action of `Lie G`.
-    exact fun z ↦ hU.isNilpotent_ad_of_mem_lieSubalgebra
-      ((LieSubalgebra.mem_idealOfLeNormalizer hle).mp z.property)
-  have h := traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent (R := k)
-    (M := Derivation k G (Bialgebra.CounitAlgebra k G k)) (I := I)
-    (x := ⟨y, lieSubalgebra_antitone B.le_unipotentRadical hy⟩)
-    ((LieSubalgebra.mem_idealOfLeNormalizer hle).mpr hy) ⟨x, hx⟩
-  rwa [LieModule.traceForm_lieSubalgebra_mk_left, LieModule.traceForm_comm] at h
+    -- By definition, a Lie subalgebra of `Lie G` acts on `Lie G` by the adjoint action of `Lie G`.
+    exact fun z ↦ hU.isNilpotent_ad_of_mem_lieSubalgebra z.property
+  rw [LieModule.traceForm_comm]
+  exact traceForm_eq_zero_of_mem_normalizer_of_isNilpotent hy <|
+    (LieSubalgebra.mem_normalizer_iff _ _).mpr fun w hw ↦
+      lie_mem_lieSubalgebra_unipotentRadical hx hw
 
 /-- **Unipotent radicals of conjugate subgroups.** Conjugating a closed subgroup `B` by a
 rational point `g` conjugates its unipotent radical: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`. -/

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
+public import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Borel.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction

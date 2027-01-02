@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ClosedSubgroup.Borel
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
+import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
