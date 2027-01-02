@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Derived.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
@@ -40,6 +40,7 @@ contained in the solvable radical of the base change.
   scheme.
 * `TauCeti.reductiveCommHopfAlgProperty.semisimple_derived`: the derived subgroup of a reductive
   group is semisimple.
+* `TauCeti.ReductiveCommHopfAlgCat.derived`: the derived subgroup as a bundled semisimple group.
 
 ## References
 
@@ -148,3 +149,9 @@ theorem semisimple_derived (hH : reductiveCommHopfAlgProperty k H) :
 end
 
 end TauCeti.reductiveCommHopfAlgProperty
+
+/-- The derived group of a reductive group, as an object of the category of semisimple groups in
+coordinates. -/
+noncomputable abbrev TauCeti.ReductiveCommHopfAlgCat.derived {k : Type*} [Field k]
+    (G : ReductiveCommHopfAlgCat k) : SemisimpleCommHopfAlgCat k :=
+  ⟨G.obj.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj.obj), G.property.semisimple_derived⟩
