@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.GroupTheory.Divisible
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
-import TauCeti.LinearAlgebra.Trace.Submodule
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # Adjoint weight vectors shift the weights of a representation
@@ -41,8 +42,8 @@ commutative group, and `V` any comodule, of any rank.
   of a diagonalizable group acts on an adjoint weight space through the differential of its weight.
 * `Derivation.exists_forall_lie_eq_apply_smul`: for every additive function `c` on the characters,
   some vector of `𝔤` acts on the weight space of each character `χ` by the scalar `c χ`.
-* `Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace`: adjoint weight spaces of weights that
-  are not opposite are orthogonal for the Killing form.
+* `Derivation.exists_apply_eq_and_forall_lie_eq_apply_smul`: if the additive group of `R` is
+  divisible, then `c` can be chosen with any given value at a character of infinite order.
 
 ## References
 
@@ -104,9 +105,7 @@ theorem differential_mem_weightSpace_of_mem_adjointWeightSpace_one
 
 section Bracket
 
-universe u
-
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 variable {M : Type*} [CommGroup M]
@@ -160,25 +159,20 @@ theorem exists_forall_lie_eq_apply_smul {A : Type*} [AddCommGroup A]
     algEquivSelf_cotangentLinearEquiv_apply]
   simp [f]
 
-/-- **Adjoint weight spaces are orthogonal for the Killing form** unless their weights are
-opposite. Let `π` be the coordinate morphism of a homomorphism from a diagonalizable group to `G`.
-The Killing form of the Lie algebra of `G` pairs the weight spaces of the characters `α` and `β` to
-zero when `α * β ≠ 1`.
-
-Indeed `ad x ∘ ad y` maps the weight space of each character `χ` into that of `α * (β * χ) ≠ χ`, so
-its trace is zero. -/
-theorem killingForm_eq_zero_of_mem_adjointWeightSpace {π : H →ₐc[R] MonoidAlgebra R M} {α β : M}
-    (hαβ : α * β ≠ 1) {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
-    (hx : x ∈ adjointWeightSpace π α) (hy : y ∈ adjointWeightSpace π β) :
-    killingForm R (Module.Dual R (Bialgebra.CotangentSpace R H)) x y = 0 := by
-  classical
-  rw [killingForm_apply_apply]
-  refine LinearMap.trace_eq_zero_of_isInternal_of_le_comap_iSup_ne
-    (isInternal_adjointWeightSpace π) fun χ z hz ↦ ?_
-  rw [Submodule.mem_comap, LinearMap.comp_apply, LieAlgebra.ad_apply, LieAlgebra.ad_apply]
-  have hχ : α * (β * χ) ≠ χ := by rwa [← mul_assoc, Ne, mul_eq_right]
-  exact Submodule.mem_iSup_of_mem _ <| Submodule.mem_iSup_of_mem hχ <|
-    lie_mem_adjointWeightSpace_mul hx (lie_mem_adjointWeightSpace_mul hy hz)
+/-- **A character of infinite order is detected by a vector of the Lie algebra**, if the additive
+group of `R` is divisible, for instance over a field of characteristic zero. For such a character
+`χ` and `r` in `R`, some vector of the Lie algebra of `G` acts on each adjoint weight space by a
+scalar that is additive in the character and equal to `r` at `χ`. -/
+theorem exists_apply_eq_and_forall_lie_eq_apply_smul [IsDivisibleBy R ℤ] {A : Type*}
+    [AddCommGroup A] (π : H →ₐc[R] MonoidAlgebra R (Multiplicative A)) {χ : A}
+    (hχ : ¬IsOfFinAddOrder χ) (r : R) :
+    ∃ (c : A →+ R) (h : Module.Dual R (Bialgebra.CotangentSpace R H)), c χ = r ∧
+      ∀ ψ, ∀ x ∈ adjointWeightSpace π (Multiplicative.ofAdd ψ), ⁅h, x⁆ = c ψ • x := by
+  have hχ' (n : ℤ) (hn : n ≠ 0) : n • χ ∉ (⊥ : AddSubgroup A) := fun h ↦
+    hχ (isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨n, hn, AddSubgroup.mem_bot.mp h⟩)
+  obtain ⟨c, -, hc⟩ := AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq ⊥ hχ' r
+  obtain ⟨h, hh⟩ := exists_forall_lie_eq_apply_smul π c
+  exact ⟨c, h, hc, hh⟩
 
 end Bracket
 

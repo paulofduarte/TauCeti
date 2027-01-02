@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
@@ -42,7 +43,9 @@ conjugation scales Haar measure on the points of `N`; see
 ## Main results
 
 * `TauCeti.HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra`: `Ad(g)` maps `Lie N`
-  into the Lie algebra of any closed subgroup containing `gNg⁻¹`.
+  into the Lie algebra of any closed subgroup containing `gNg⁻¹`;
+  `TauCeti.HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra` is the same statement for the
+  automorphism `Derivation.adDerivationLieEquiv` of the Lie algebra.
 * `TauCeti.HopfIdeal.finrank_lieSubalgebra_conjugate`: `Lie (gNg⁻¹)` has the dimension of `Lie N`.
 * `TauCeti.HopfIdeal.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv`: the differential
   of conjugation from `N` to `gNg⁻¹` is the adjoint action of `g`.
@@ -94,6 +97,19 @@ theorem finrank_lieSubalgebra_conjugate (g : WithConv (H →ₐ[R] R)) :
   rw [conjugate_eq_comapOfSurjective, lieSubalgebra_comapOfSurjective]
   exact (LieSubalgebra.equivMapOfInjective _ _ (derivationCompLieHom_injective_of_surjective _
     (HopfAlgebra.pointConjugationBialgEquiv_surjective g))).toLinearEquiv.finrank_eq.symm
+
+variable {I} in
+/-- If a rational point `g` conjugates the closed subgroup cut out by `I` into the one cut out by
+`J`, then the automorphism `Ad(g)` of the Lie algebra maps the Lie algebra of the first into that of
+the second, with values in any algebra `B`. -/
+theorem adDerivationLieEquiv_mem_lieSubalgebra {J : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)}
+    (hg : J ≤ I.conjugate g) {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.adDerivationLieEquiv B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm
+      (AlgHom.mapValue (Algebra.ofId R B) g)) d ∈ J.lieSubalgebra (B := B) := by
+  simpa only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
+    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm] using
+    adjointRepresentation_apply_mem_lieSubalgebra hg hd
 
 /-- The adjoint action of the rational points normalizing a closed subgroup on its Lie algebra, with
 values in any algebra `B`. -/

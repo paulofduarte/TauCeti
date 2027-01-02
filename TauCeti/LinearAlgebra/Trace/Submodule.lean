@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.Algebra.DirectSum.Decomposition
 import Mathlib.Algebra.DirectSum.LinearMap
-import TauCeti.Algebra.Module.Submodule.Finite
-import TauCeti.LinearAlgebra.Projection
-import TauCeti.LinearAlgebra.Submodule.EqOn
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 import TauCeti.LinearAlgebra.Trace.Basic
 
@@ -28,8 +27,9 @@ when two finite free invariant submodules are complementary, the ambient trace i
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`. The same holds for an
 endomorphism of a finite free module that takes values in the line `R ∙ v` through an eigenvector.
-An endomorphism that maps each summand of a decomposition into the sum of the other summands has
-trace zero; this needs no finiteness or freeness of the module or of the summands.
+
+An endomorphism that maps each member of a direct sum decomposition into a different member has
+trace zero. This holds over any commutative semiring, and the summands need not be free.
 -/
 
 public section
@@ -104,39 +104,6 @@ theorem trace_eq_sum_finrank_mul_of_isInternal
   · have : W i = ⊥ := not_not.mp fun hne ↦ hi (hfin.mem_toFinset.mpr hne)
     rw [this, _root_.finrank_bot, Nat.cast_zero, zero_mul]
 
-/-- **An endomorphism without diagonal blocks has trace zero.** Let a module `M` be the internal
-direct sum of submodules `W i`, and let `f` map each `W i` into the sum of the other summands. Then
-the trace of `f` is zero. Mathlib's `LinearMap.trace_eq_zero_of_mapsTo_ne` is the case of a
-Noetherian module and an endomorphism that maps each `W i` into a single other summand. -/
-theorem trace_eq_zero_of_isInternal_of_le_comap_iSup_ne
-    {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [DecidableEq ι]
-    {W : ι → Submodule R M} (h : DirectSum.IsInternal W) {f : Module.End R M}
-    (hf : ∀ i, W i ≤ (⨆ j ≠ i, W j).comap f) : trace R M f = 0 := by
-  by_cases hM : Module.Finite R M
-  swap
-  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
-  have hind := h.submodule_iSupIndep
-  have htop := h.submodule_iSup_eq_top
-  have hfin : {i | W i ≠ ⊥}.Finite := hind.finite_ne_bot_of_fg (htop ▸ Module.Finite.fg_top)
-  -- The projection `p i` onto `W i` is idempotent, and `p i * f * p i` is the zero diagonal block.
-  let p (i : ι) : Module.End R M := (W i).subtype ∘ₗ TauCeti.internalProjection hind htop i
-  have hp (i : ι) : p i * p i = p i := LinearMap.ext fun x ↦ by simp [p]
-  have hpf (i : ι) : p i * (f * p i) = 0 := LinearMap.ext fun x ↦ by
-    have hx := hf i (TauCeti.internalProjection hind htop i x).property
-    rw [Submodule.mem_comap, ← TauCeti.ker_internalProjection hind htop, mem_ker] at hx
-    simp [p, hx]
-  have hsum : f = ∑ i ∈ hfin.toFinset, f * p i := by
-    refine Submodule.hom_ext_of_iSup_eq_top htop fun i x hx ↦ ?_
-    rw [LinearMap.sum_apply, Finset.sum_eq_single i (fun j _ hj ↦ ?_) fun hi ↦ ?_]
-    · simp [p, TauCeti.internalProjection_apply_of_mem hind htop hx]
-    · simp [p, TauCeti.internalProjection_apply_eq_zero_of_mem_of_ne hind htop hj.symm hx]
-    · have hi' : W i = ⊥ := by simpa using hi
-      rw [hi', Submodule.mem_bot] at hx
-      rw [hx, map_zero]
-  rw [hsum, map_sum]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← hp i, ← mul_assoc, trace_mul_comm, hpf, map_zero]
-
 /-- **Trace on complementary invariant submodules.** If `A` and `B` are complementary finite free
 submodules preserved by `f`, then the trace of `f` is the sum of the traces of its restrictions to
 `A` and `B`. -/
@@ -186,5 +153,39 @@ theorem trace_restrict_span_singleton
     (fun h ↦ hv (congrArg Subtype.val h)) (Subtype.ext (by simpa using hf)) fun x _ ↦ ?_
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
   exact Submodule.mem_span_singleton.mpr ⟨a, Subtype.ext (by simpa using ha)⟩
+
+/-- **An endomorphism without diagonal blocks has trace zero.** Let `M` be the internal direct sum
+of submodules `N i`, and let `f` map each `N i` into `N (σ i)` with `σ i ≠ i`. Then the trace of `f`
+is zero. Unlike Mathlib's `LinearMap.trace_eq_zero_of_mapsTo_ne`, this needs no Noetherian
+hypothesis, and the summands need not be free. -/
+theorem trace_eq_zero_of_isInternal_of_mapsTo_ne {R M ι : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {N : ι → Submodule R M}
+    (h : DirectSum.IsInternal N) {σ : ι → ι} (hσ : ∀ i, σ i ≠ i) {f : M →ₗ[R] M}
+    (hf : ∀ i, Set.MapsTo f (N i) (N (σ i))) : trace R M f = 0 := by
+  classical
+  by_cases hM : Module.Finite R M
+  swap
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
+  let _ := h.chooseDecomposition
+  let p (i : ι) : M →ₗ[R] M :=
+    (N i).subtype ∘ₗ DirectSum.component R ι _ i ∘ₗ (DirectSum.decomposeLinearEquiv N).toLinearMap
+  have hp (i : ι) (x : M) : p i x = DirectSum.decompose N x i := by
+    simp [p, ← DirectSum.apply_eq_component, DirectSum.decomposeLinearEquiv_apply]
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  -- As `M` is finite, finitely many of the projections `p i` add up to the identity.
+  let T := s.biUnion fun x ↦ (DirectSum.decompose N x).support
+  have hT : ∑ i ∈ T, p i = LinearMap.id := ext_on hs fun x hx ↦ by
+    rw [LinearMap.sum_apply, LinearMap.id_apply,
+      ← Finset.sum_subset (Finset.subset_biUnion_of_mem _ hx)]
+    · exact DirectSum.sum_support_decompose N x
+    · exact fun i _ hi ↦ by rw [hp, DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
+  have hpf (i : ι) : p i * (f * p i) = 0 := ext fun x ↦ by
+    simpa [hp] using
+      DirectSum.decompose_of_mem_ne N (hf i (DirectSum.decompose N x i).property) (hσ i)
+  have hpp (i : ι) : p i * p i = p i := ext fun x ↦ by simp [hp]
+  calc trace R M f = ∑ i ∈ T, trace R M (f * p i) := by
+        rw [← map_sum, ← Finset.mul_sum, hT, ← Module.End.one_eq_id, mul_one]
+    _ = 0 := Finset.sum_eq_zero fun i _ ↦ by
+        rw [← hpp, ← mul_assoc, trace_mul_comm, hpf, map_zero]
 
 end LinearMap
