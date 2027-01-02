@@ -23,7 +23,9 @@ values of `f` are order-dense, every open interval `(a, b)` with `a < b` contain
 The values of `f` also determine the ends of the order: if every element of `α` that is not a least
 element has some `f y` below it, as it does when `α` is linearly ordered and the values are
 order-dense, then `f` sends a least element of `β`, if there is one, to a least element of `α`, and
-dually for greatest elements.
+dually for greatest elements. In particular, an order isomorphism from a subset `D` of an order onto
+a subset `E` of `α` with this property sends the least element of the order, if it belongs to `D`,
+to the least element of `α`.
 
 ## Main results
 
@@ -39,10 +41,12 @@ dually for greatest elements.
   of `α` that is not a least element has a value of `f` below it, and the dual
   `OrderEmbedding.isTop_apply_iff`; `OrderEmbedding.isBot_apply_iff_of_forall_lt` and
   `OrderEmbedding.isTop_apply_iff_of_forall_lt` are the forms for order-dense values in a linear
-  order.
+  order. `OrderEmbedding.apply_eq_bot_iff` and `OrderEmbedding.apply_eq_top_iff` are the forms for
+  an order `α` with `⊥`, respectively `⊤`.
 * `OrderIso.coe_map_bot`: an order isomorphism `D ≃o E` between subsets carries the least element
   of the one order, if it is in `D`, to the least element of the other, if every other element of
-  that order has an element of `E` below it; `OrderIso.coe_map_bot_of_forall_lt` is the form for an
+  that order has an element of `E` below it, and the dual `OrderIso.coe_map_top`;
+  `OrderIso.coe_map_bot_of_forall_lt` and `OrderIso.coe_map_top_of_forall_lt` are the forms for an
   order-dense `E`.
 
 ## References
@@ -85,17 +89,28 @@ theorem lowerBounds_setOfPred_le_apply (f : β ↪o α) {x : α}
 /-- If every element of `α` that is not a least element has a value of `f` below it, then `f y` is a
 least element exactly when `y` is. In a linear order it is enough that every interval `[a, b)` with
 `a < b` contains a value of `f`. -/
+@[to_dual
+/-- If every element of `α` that is not a greatest element has a value of `f` above it, then `f y`
+is a greatest element exactly when `y` is. In a linear order it is enough that every interval
+`(a, b]` with `a < b` contains a value of `f`. -/]
 theorem isBot_apply_iff (f : β ↪o α) (hf : ∀ x, ¬ IsBot x → ∃ y, f y < x) {y : β} :
     IsBot (f y) ↔ IsBot y := by
   refine ⟨fun h z ↦ f.le_iff_le.1 (h (f z)), fun h ↦ by_contra fun hy ↦ ?_⟩
   obtain ⟨z, hz⟩ := hf (f y) hy
   exact (f.lt_iff_lt.1 hz).not_ge (h z)
 
-/-- The dual of `OrderEmbedding.isBot_apply_iff`: if every element of `α` that is not a greatest
-element has a value of `f` above it, then `f y` is a greatest element exactly when `y` is. -/
-theorem isTop_apply_iff (f : β ↪o α) (hf : ∀ x, ¬ IsTop x → ∃ y, x < f y) {y : β} :
-    IsTop (f y) ↔ IsTop y :=
-  isBot_apply_iff (α := αᵒᵈ) (β := βᵒᵈ) f.dual hf
+/-- If every element of `α` other than `⊥` has a value of `f` below it, then `f y = ⊥` exactly when
+`y` is a least element. -/
+@[to_dual
+/-- If every element of `α` other than `⊤` has a value of `f` above it, then `f y = ⊤` exactly when
+`y` is a greatest element. -/]
+theorem apply_eq_bot_iff [OrderBot α] (f : β ↪o α) (hf : ∀ x, x ≠ ⊥ → ∃ y, f y < x) {y : β} :
+    f y = ⊥ ↔ IsBot y := by
+  -- By `hf`, `⊥` is the only least element, also when `α` is not a partial order.
+  have hbot (x : α) : IsBot x ↔ x = ⊥ :=
+    ⟨fun hx ↦ by_contra fun h ↦ (hf x h).elim fun y hy ↦ hy.not_ge (hx (f y)),
+      fun h ↦ h ▸ isBot_bot⟩
+  rw [← hbot, f.isBot_apply_iff fun x hx ↦ hf x (mt (hbot x).2 hx)]
 
 end Preorder
 
@@ -164,24 +179,40 @@ end OrderEmbedding
 
 namespace OrderIso
 
-variable {α β : Type*} [Preorder α] [OrderBot α] {D : Set α} {E : Set β}
+variable {α β : Type*} [Preorder α] {D : Set α} {E : Set β}
 
 /-- Let `ι : D ≃o E` be an order isomorphism between subsets of two orders with least elements, such
 that every element of the second order other than the least one has an element of `E` below it. If
 the least element of the first order belongs to `D`, then `ι` carries it to the least element of the
 second. -/
-theorem coe_map_bot [Preorder β] [OrderBot β] (ι : D ≃o E)
+theorem coe_map_bot [OrderBot α] [Preorder β] [OrderBot β] (ι : D ≃o E)
     (hE : ∀ b, b ≠ ⊥ → ∃ e ∈ E, e < b) (h : ⊥ ∈ D) : (ι ⟨⊥, h⟩ : β) = ⊥ := by
-  by_contra hb
-  obtain ⟨e, he, heb⟩ := hE _ hb
-  have hle : ι ⟨⊥, h⟩ ≤ ⟨e, he⟩ := ι.le_symm_apply.1 (bot_le (α := α))
-  exact heb.not_ge hle
+  let f : D ↪o β := ι.toOrderEmbedding.trans (OrderEmbedding.subtype (· ∈ E))
+  have hf (b : β) (hb : b ≠ ⊥) : ∃ d, f d < b :=
+    let ⟨e, he, heb⟩ := hE b hb
+    ⟨ι.symm ⟨e, he⟩, by simpa [f] using heb⟩
+  simpa [f] using (f.apply_eq_bot_iff hf).2 fun d ↦ Subtype.mk_le_mk.2 (bot_le (a := (d : α)))
+
+/-- The dual of `OrderIso.coe_map_bot`: let `ι : D ≃o E` be an order isomorphism between
+subsets of two orders with greatest elements, such that every element of the second order other than
+the greatest one has an element of `E` above it. If the greatest element of the first order belongs
+to `D`, then `ι` carries it to the greatest element of the second. -/
+theorem coe_map_top [OrderTop α] [Preorder β] [OrderTop β] (ι : D ≃o E)
+    (hE : ∀ b, b ≠ ⊤ → ∃ e ∈ E, b < e) (h : ⊤ ∈ D) : (ι ⟨⊤, h⟩ : β) = ⊤ :=
+  coe_map_bot (α := αᵒᵈ) (β := βᵒᵈ) ι.dual hE h
 
 /-- An order isomorphism `ι : D ≃o E` onto an order-dense subset `E`, one that meets every interval
 `(a, b)` with `a < b`, carries the least element of the first order, if it belongs to `D`, to the
 least element of the second. -/
-theorem coe_map_bot_of_forall_lt [PartialOrder β] [OrderBot β] (ι : D ≃o E)
+theorem coe_map_bot_of_forall_lt [OrderBot α] [PartialOrder β] [OrderBot β] (ι : D ≃o E)
     (hE : ∀ a b, a < b → ∃ e ∈ E, a < e ∧ e < b) (h : ⊥ ∈ D) : (ι ⟨⊥, h⟩ : β) = ⊥ :=
   ι.coe_map_bot (fun b hb ↦ (hE ⊥ b (bot_lt_iff_ne_bot.2 hb)).imp fun _ he ↦ ⟨he.1, he.2.2⟩) h
+
+/-- An order isomorphism `ι : D ≃o E` onto an order-dense subset `E`, one that meets every interval
+`(a, b)` with `a < b`, carries the greatest element of the first order, if it belongs to `D`, to the
+greatest element of the second. -/
+theorem coe_map_top_of_forall_lt [OrderTop α] [PartialOrder β] [OrderTop β] (ι : D ≃o E)
+    (hE : ∀ a b, a < b → ∃ e ∈ E, a < e ∧ e < b) (h : ⊤ ∈ D) : (ι ⟨⊤, h⟩ : β) = ⊤ :=
+  ι.coe_map_top (fun b hb ↦ (hE b ⊤ (lt_top_iff_ne_top.2 hb)).imp fun _ he ↦ ⟨he.1, he.2.1⟩) h
 
 end OrderIso
