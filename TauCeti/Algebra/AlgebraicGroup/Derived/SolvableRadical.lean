@@ -35,7 +35,8 @@ geometric points, and `dim G = dim R(G) + dim G_der`.
 
 * `TauCeti.reductiveCommHopfAlgProperty.moduleFinite_quotient_kernelHopfIdeal_radicalDerivedMap`:
   its kernel is finite, in every characteristic.
-* `TauCeti.reductiveCommHopfAlgProperty.isCentralIsogeny_radicalDerivedMap_of_derived_eq_bot`:
+* `TauCeti.reductiveCommHopfAlgProperty.
+    isCentralIsogeny_radicalDerivedMap_of_derivedDefiningIdeal_eq_bot`:
   it is a central isogeny if `G ⧸ R(G)` equals its derived subgroup.
 * `TauCeti.reductiveCommHopfAlgProperty.isCentralIsogeny_radicalDerivedMap`: it is a central
   isogeny in characteristic zero.
@@ -82,8 +83,8 @@ theorem moduleFinite_quotient_kernelHopfIdeal_radicalDerivedMap :
 
 /-- **If `G ⧸ R(G)` equals its derived subgroup, then multiplication `R(G) × G_der → G` is a central
 isogeny.** The quotient is given by an injective coordinate morphism `p` with kernel `R(G)`. -/
-theorem isCentralIsogeny_radicalDerivedMap_of_derived_eq_bot {Q : _root_.CommHopfAlgCat.{u} k}
-    (p : Q ⟶ G.obj) (hp : Function.Injective p.hom)
+theorem isCentralIsogeny_radicalDerivedMap_of_derivedDefiningIdeal_eq_bot
+    {Q : _root_.CommHopfAlgCat.{u} k} (p : Q ⟶ G.obj) (hp : Function.Injective p.hom)
     (hker : kernelHopfIdeal p = solvableRadicalDefiningIdeal G)
     (hQ : derivedDefiningIdeal (R := k) Q = ⊥) :
     IsCentralIsogeny hG.radicalDerivedMap :=
@@ -102,7 +103,7 @@ theorem isCentralIsogeny_radicalDerivedMap : IsCentralIsogeny hG.radicalDerivedM
   have := hG.smooth
   have hQ := FiniteTypeCommHopfAlgCat.semisimple_coinvariants_solvableRadical G
     hG.geometricallyConnected
-  exact hG.isCentralIsogeny_radicalDerivedMap_of_derived_eq_bot (coinvariantsι hR)
+  exact hG.isCentralIsogeny_radicalDerivedMap_of_derivedDefiningIdeal_eq_bot (coinvariantsι hR)
     (faithfullyFlat_coinvariantsι hR).injective (kernelHopfIdeal_coinvariantsι hR)
     hQ.derivedDefiningIdeal_eq_bot
 
