@@ -46,6 +46,8 @@ the centralizer of the identity homomorphism (`BialgHom.centralizerHopfIdeal`).
 
 * `TauCeti.CommHopfAlgCat.isCentral_iff_forall_isCentralPoint`: **a Hopf ideal is central exactly
   when the points it cuts out are central points over every value algebra.**
+* `CommHopfAlgCat.isCentralPoint_mapDomain_mkQuotient`: a point of a central closed subgroup,
+  included in the ambient group, is a central point.
 * `TauCeti.HopfIdeal.IsCentral.comapOfSurjective_of_bijective`: centrality is preserved by
   pullback along a bijective bialgebra morphism.
 * `TauCeti.HopfIdeal.IsCentral.comap_of_injective`: over a commutative ring, the image of a central
@@ -194,6 +196,15 @@ theorem isCentralPoint_of_mem_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.
   have : g' * h * g'⁻¹ = h :=
     WithConv.ofConv_injective (AlgHom.ext hconj)
   exact (commute_iff_eq _ _).mpr (mul_inv_eq_iff_eq_mul.mp this)
+
+/-- A point of a central closed subgroup is a central point of the ambient group. -/
+theorem _root_.CommHopfAlgCat.isCentralPoint_mapDomain_mkQuotient (H : _root_.CommHopfAlgCat.{v} R)
+    {I : HopfIdeal R H} (hI : I.IsCentral) {A : Type w} [CommRing A] [Algebra R A]
+    (z : WithConv (H.quotient I →ₐ[R] A)) :
+    HopfAlgebra.IsCentralPoint (BialgHom.mapDomain (H.mkQuotient I).hom z) := by
+  rw [← coe_quotientPointsHom H I (.of R A)]
+  exact isCentralPoint_of_mem_quotientPointsSubgroup H I hI (.of R A)
+    (quotientPointsHom_mem_quotientPointsSubgroup H I (.of R A) z)
 
 /-- If the points cut out by a Hopf ideal are central over the value algebra `(H ⧸ I) ⊗ H`, the
 Hopf ideal is central. That single test algebra suffices: it carries the tautological point of

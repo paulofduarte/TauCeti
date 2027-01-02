@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Product
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Derived.Image
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.RadicalQuotient
@@ -100,15 +99,12 @@ variable [CharZero k]
 field of characteristic zero. -/
 theorem isCentralIsogeny_radicalDerivedMap : IsCentralIsogeny hG.radicalDerivedMap := by
   have hR := isNormal_solvableRadicalDefiningIdeal G
-  let Q : FiniteTypeCommHopfAlgCat.{u, u} k :=
-    ⟨coinvariants hR, (finiteTypeCommHopfAlgProperty_iff _).mpr hR.finiteType_coinvariants⟩
-  have hflat := faithfullyFlat_coinvariantsι hR
-  have hker := kernelHopfIdeal_coinvariantsι hR
-  have hQ : semisimpleCommHopfAlgProperty k Q :=
-    semisimpleCommHopfAlgProperty_of_kernel_eq_solvableRadical (Q := Q) (coinvariantsι hR) hflat
-      hG.smooth hG.geometricallyConnected hker
+  have := hG.smooth
+  have hQ := FiniteTypeCommHopfAlgCat.semisimple_coinvariants_solvableRadical G
+    hG.geometricallyConnected
   exact hG.isCentralIsogeny_radicalDerivedMap_of_derived_eq_bot (coinvariantsι hR)
-    hflat.injective hker hQ.derivedDefiningIdeal_eq_bot
+    (faithfullyFlat_coinvariantsι hR).injective (kernelHopfIdeal_coinvariantsι hR)
+    hQ.derivedDefiningIdeal_eq_bot
 
 include hG
 
@@ -118,9 +114,9 @@ theorem quotientPointsSubgroup_solvableRadical_sup_derived_eq_top (F : Type w) [
     [Algebra k F] [IsAlgClosed F] :
     quotientPointsSubgroup G.obj (solvableRadicalDefiningIdeal G) (.of k F) ⊔
       quotientPointsSubgroup G.obj (derivedDefiningIdeal (R := k) G.obj) (.of k F) = ⊤ :=
-  have : Algebra.FiniteType k G.obj := inferInstanceAs (Algebra.FiniteType k G)
-  quotientPointsSubgroup_sup_quotientPointsSubgroup_eq_top _
-    hG.isCentralIsogeny_radicalDerivedMap.faithfullyFlat F
+  have h := hG.isCentralIsogeny_radicalDerivedMap
+  quotientPointsSubgroup_sup_quotientPointsSubgroup_eq_top _ h.isIsogeny.finiteType
+    h.faithfullyFlat F
 
 /-- **`dim G = dim R(G) + dim G_der`**, for a reductive group `G` over a field of characteristic
 zero. -/

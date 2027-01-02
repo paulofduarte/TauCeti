@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Normal
@@ -109,9 +110,8 @@ theorem moduleFinite_quotient_solvableRadical_sup_derived
     (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).hom
   have : Module.Finite K (CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.quotient H.obj I)) :=
     Module.Finite.of_surjective q.hom.toLinearMap <|
-      (ConcreteCategory.bijective_of_isIso
-        (CommHopfAlgCat.quotientBaseChangeIso (K := K) I).hom).surjective.comp
-          (CommHopfAlgCat.quotientMapOfLe_surjective G.obj hle)
+      _root_.CommHopfAlgCat.comp_iso_hom_surjective
+        (CommHopfAlgCat.quotientMapOfLe_surjective G.obj hle) _
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat K
 
 /-- **The derived subgroup of a reductive group is semisimple**, in every characteristic. The
